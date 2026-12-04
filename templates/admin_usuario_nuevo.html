@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{# Patrón 3 — Formulario: datos de la cuenta nueva; al guardar se muestra la contraseña temporal una vez #}
+{% block titulo %}Agregar usuario{% endblock %}
+{% block clase_main %}pagina estrecha{% endblock %}
+{% block contenido %}
+<nav class="migas" aria-label="Ruta"><a href="{{ url_for('admin_usuarios') }}">Usuarios</a>{{ icono('chevron-right', 'i-sm') }}<span aria-current="page">Agregar usuario</span></nav>
+<h1>Agregar usuario</h1>
+<p class="descripcion">El sistema genera una contraseña temporal. La persona la usa para entrar la primera vez y luego elige la suya.</p>
+
+<p class="aviso error" data-error-general role="alert" hidden></p>
+
+<form class="panel espacio-arriba" id="form-usuario" novalidate data-api="{{ url_for('api_crear_usuario') }}">
+  <div class="campo">
+    <label for="nombre">Nombre completo</label>
+    <input class="control" id="nombre" name="nombre" type="text" required maxlength="80" autocomplete="off"
+           aria-describedby="nombre-error">
+    <p class="error-campo" id="nombre-error" hidden></p>
+  </div>
+  <div class="campo">
+    <label for="correo">Correo</label>
+    <input class="control" id="correo" name="correo" type="email" required maxlength="254" autocomplete="off"
+           inputmode="email" autocapitalize="none" spellcheck="false" placeholder="nombre@dominio.mx"
+           aria-describedby="correo-ayuda correo-error">
+    <p class="ayuda" id="correo-ayuda">Es el usuario para iniciar sesión.</p>
+    <p class="error-campo" id="correo-error" hidden></p>
+  </div>
+  <div class="campo">
+    <label for="rol">Rol</label>
+    <select class="control" id="rol" name="rol" aria-describedby="rol-ayuda rol-error">
+      <option value="encargado" selected>{{ roles.encargado }}</option>
+      <option value="admin">{{ roles.admin }}</option>
+    </select>
+    <p class="ayuda" id="rol-ayuda" data-ayuda-rol
+       data-encargado="Registra lotes de su viñedo desde el celular. No ve la administración."
+       data-admin="Ve todos los lotes, califica catas, administra usuarios y reentrena el modelo.">Registra lotes de su viñedo desde el celular. No ve la administración.</p>
+    <p class="error-campo" id="rol-error" hidden></p>
+  </div>
+  <div class="campo" data-campo-vinedo>
+    {% if vinedos|length == 1 %}
+    <span class="etiqueta" id="vinedo-etq">Viñedo</span>
+    <p class="valor-fijo" aria-labelledby="vinedo-etq">{{ icono('grape', 'i-sm') }}{{ vinedos[0].nombre }}</p>
+    <input type="hidden" id="vinedo" name="vinedo_id" value="{{ vinedos[0].id }}">
+    {% elif vinedos %}
+    <label for="vinedo">Viñedo</label>
+    <select class="control" id="vinedo" name="vinedo_id" aria-describedby="vinedo-error">
+      {% for v in vinedos %}<option value="{{ v.id }}" {% if loop.first %}selected{% endif %}>{{ v.nombre }}</option>{% endfor %}
+    </select>
+    {% else %}
+    <p class="aviso info">{{ icono('info') }}<span>Primero <a href="{{ url_for('admin_vinedo_nuevo') }}">agrega un viñedo</a> para poder asignarle un encargado.</span></p>
+    {% endif %}
+    <p class="error-campo" id="vinedo-error" hidden></p>
+  </div>
+
+  <div class="acciones-panel">
+    <a class="btn" href="{{ url_for('admin_usuarios') }}">Cancelar</a>
+    <button type="submit" class="btn btn-primario" id="btn-crear">{{ icono('loader-circle', 'girando') }}{{ icono('user-plus') }}<span data-txt>Crear cuenta</span></button>
+  </div>
+</form>
+
+<div data-creado hidden>
+  <p class="aviso ok" role="status">{{ icono('circle-check') }}<span data-creado-txt>Cuenta creada.</span></p>
+  {{ m.clave_temporal('clave-nueva') }}
+  <div class="acciones-panel">
+    <a class="btn" href="{{ url_for('admin_usuario_nuevo') }}">{{ icono('user-plus') }}Agregar otro usuario</a>
+    <a class="btn btn-primario" href="#" data-ver-cuenta>Ver la cuenta{{ icono('arrow-right') }}</a>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/gestion.js" defer></script>{% endblock %}

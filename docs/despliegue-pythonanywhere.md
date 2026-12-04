@@ -61,3 +61,15 @@ cd ~/vinedo-calidad-lotes && git pull
 ```
 
 Luego pulsa **Reload** en la pestaña Web. `lotes.db` no está en git, así que tus lotes se conservan.
+
+## Si no puedes entrar
+
+Desde la consola Bash, pon una contraseña nueva (se escribe sin mostrarse):
+
+```bash
+cd ~/vinedo-calidad-lotes
+~/.venvs/vinedo/bin/python gestion.py usuarios
+~/.venvs/vinedo/bin/python gestion.py clave admin@vinedo.test
+```
+
+Después crea las demás cuentas desde **Usuarios** dentro de la app.

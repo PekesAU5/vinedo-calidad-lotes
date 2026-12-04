@@ -3,11 +3,17 @@
 {% import "_ilustraciones.html" as ilus %}
 {# Patrón 4 — Dashboard / Resumen: lectura rápida, solo enlaces hacia fuera #}
 {% block titulo %}Resumen{% endblock %}
+{% set uno = vinedos|length == 1 %}
 {% block contenido %}
 <div class="cabecera">
   <div class="cabecera-texto">
+    {% if uno %}
+    <h1>Calidad de {{ vinedos[0].nombre }}</h1>
+    <p class="descripcion">Puntuación del último lote, de 0 a 100, según su análisis de laboratorio.</p>
+    {% else %}
     <h1>Calidad de tus viñedos</h1>
     <p class="descripcion">Puntuación del último lote de cada viñedo, de 0 a 100, según su análisis de laboratorio.</p>
+    {% endif %}
   </div>
   <div class="cabecera-acciones">
     <a class="btn" href="{{ url_for('admin_lotes') }}">{{ icono('clipboard-list') }}Ver todos los lotes</a>
@@ -24,13 +30,19 @@
 {% else %}
 <div class="hero">
   <section class="panel hero-medidor" aria-labelledby="t-medidor">
+    {% if uno %}
+    <h2 id="t-medidor" class="sr">Calidad del último lote</h2>
+    {{ m.medidor_calidad(promedio, nivel, titulo="Calidad del último lote") }}
+    <p class="pie">Último lote: <a href="{{ url_for('admin_lote', lote_id=vinedos[0].ultimo.id) }}">{{ vinedos[0].ultimo.nombre }}</a>, {{ vinedos[0].ultimo.creado|fecha(false) }}.</p>
+    {% else %}
     <h2 id="t-medidor" class="sr">Calidad promedio</h2>
     {{ m.medidor_calidad(promedio, nivel, titulo="Calidad promedio") }}
     <p class="pie">Promedio del último lote de {{ n_con_lotes }} {{ 'viñedo' if n_con_lotes == 1 else 'viñedos' }}.</p>
+    {% endif %}
   </section>
   <section class="panel" aria-labelledby="t-factores">
     <h2 id="t-factores" class="panel-titulo">¿Qué está afectando la calidad?</h2>
-    {{ m.factores_lista(factores, agregado=true) }}
+    {{ m.factores_lista(factores, agregado=not uno) }}
   </section>
 </div>
 {% endif %}
@@ -51,11 +63,36 @@
     <p class="kpi-sec"><a href="{{ url_for('admin_lotes') }}">Califícalas para afinar el modelo</a></p>
   </div>
   <div class="panel kpi">
+    {% if vinedos|length > 1 %}
     <p class="kpi-titulo">Viñedos registrados</p>
     <p class="kpi-valor">{{ kpis.vinedos }}</p>
+    {% else %}
+    <p class="kpi-titulo">Lotes registrados</p>
+    <p class="kpi-valor">{{ kpis.total }}</p>
+    <p class="kpi-sec">desde el inicio</p>
+    {% endif %}
   </div>
 </section>
 
+{% if uno %}
+{% set v = vinedos[0] %}
+<section class="seccion" aria-labelledby="t-vin">
+  <h2 id="t-vin">Tu viñedo</h2>
+  <p class="descripcion">Datos que aparecen en los lotes y en el teléfono del encargado.</p>
+  <div class="panel">
+    <dl class="datos">
+      <div><dt>Nombre</dt><dd>{{ v.nombre }}</dd></div>
+      <div><dt>Ubicación</dt><dd>{{ v.ubicacion or 'Sin registrar' }}</dd></div>
+      <div><dt>Variedad principal</dt><dd>{{ v.variedad or 'Sin registrar' }}</dd></div>
+      <div><dt>{{ 'Encargado' if v.encargados|length == 1 else 'Encargados' }}</dt><dd>{{ v.encargados|join(', ') or 'Sin encargado asignado' }}</dd></div>
+    </dl>
+    <div class="acciones-panel">
+      <a class="btn" href="{{ url_for('admin_vinedo_editar', vinedo_id=v.id) }}">{{ icono('pencil') }}Editar datos del viñedo</a>
+      <a class="btn btn-fantasma" href="{{ url_for('admin_vinedo', vinedo_id=v.id, tab='historial') }}">{{ icono('history') }}Ver tendencia e historial</a>
+    </div>
+  </div>
+</section>
+{% else %}
 <section class="seccion" aria-labelledby="t-comp">
   <h2 id="t-comp">Comparativa por viñedo</h2>
   <p class="descripcion">Último lote de cada viñedo, de mayor a menor calidad.</p>
@@ -78,28 +115,33 @@
       {% endfor %}
     </ul>
     {% else %}
-    <p class="nota">No hay viñedos registrados. Agrégalos con <code>python seed.py</code>.</p>
+    <div class="vacio">
+      <h2>Aún no hay viñedos</h2>
+      <p>Agrega el viñedo para asignarle un encargado y empezar a registrar lotes.</p>
+      <div class="acciones-vacio"><a class="btn btn-primario" href="{{ url_for('admin_vinedo_nuevo') }}">{{ icono('plus') }}Agregar viñedo</a></div>
+    </div>
     {% endif %}
   </div>
 </section>
+{% endif %}
 
 <section class="seccion" aria-labelledby="t-hist">
   <h2 id="t-hist">Lotes más recientes</h2>
   <p class="descripcion">Los 6 últimos lotes registrados. <a href="{{ url_for('admin_lotes') }}">Ver el historial completo</a>.</p>
   <div class="marco-tabla">
     <table>
-      <thead><tr><th scope="col">Lote</th><th scope="col" class="ocultar-movil">Viñedo</th><th scope="col">Calidad</th><th scope="col" class="ocultar-movil">Fecha</th><th scope="col"><span class="sr">Abrir</span></th></tr></thead>
+      <thead><tr><th scope="col">Lote</th>{% if not uno %}<th scope="col" class="ocultar-movil">Viñedo</th>{% endif %}<th scope="col">Calidad</th><th scope="col" class="ocultar-movil">Fecha</th><th scope="col"><span class="sr">Abrir</span></th></tr></thead>
       <tbody>
         {% for l in tabla %}
         <tr class="fila-enlace">
           <td class="primaria"><a href="{{ url_for('admin_lote', lote_id=l.id) }}">{{ l.nombre }}</a></td>
-          <td class="ocultar-movil">{{ l.vinedo_nombre or 'Sin viñedo' }}</td>
+          {% if not uno %}<td class="ocultar-movil">{{ l.vinedo_nombre or 'Sin viñedo' }}</td>{% endif %}
           <td><b>{{ l.puntuacion }}</b> · {{ m.nivel_texto(l.nivel) }}</td>
           <td class="ocultar-movil">{{ l.creado|fecha }}</td>
           <td class="chev">{{ icono('chevron-right') }}</td>
         </tr>
         {% else %}
-        <tr><td colspan="5"><div class="vacio"><p>Aún no hay lotes registrados.</p></div></td></tr>
+        <tr><td colspan="{{ 4 if uno else 5 }}"><div class="vacio"><p>Aún no hay lotes registrados.</p></div></td></tr>
         {% endfor %}
       </tbody>
     </table>

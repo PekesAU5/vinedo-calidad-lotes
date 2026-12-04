@@ -19,6 +19,7 @@ from db import ahora, get_db
 COOKIE_SESION = "vin_sesion"
 COOKIE_PRECSRF = "vin_precsrf"
 METODOS_SEGUROS = {"GET", "HEAD", "OPTIONS"}
+ENDPOINTS_CAMBIO_CLAVE = {"cuenta", "api_cuenta_clave"}
 
 _ph = PasswordHasher()  # argon2id con los parámetros recomendados por RFC 9106
 _HASH_SENUELO = _ph.hash(secrets.token_urlsafe(16))  # iguala tiempos cuando el correo no existe
@@ -130,7 +131,8 @@ def cargar_sesion():
         return
     con = get_db()
     fila = con.execute(
-        """SELECT s.token_sha256, s.csrf, s.ultimo_uso, s.expira, u.id, u.correo, u.nombre, u.rol, u.activo
+        """SELECT s.token_sha256, s.csrf, s.ultimo_uso, s.expira, u.id, u.correo, u.nombre, u.rol, u.activo,
+                  u.debe_cambiar
            FROM sesiones s JOIN usuarios u ON u.id = s.usuario_id WHERE s.token_sha256=?""",
         (_sha(token),)).fetchone()
     if fila is None:
@@ -145,7 +147,8 @@ def cargar_sesion():
         con.execute("UPDATE sesiones SET ultimo_uso=? WHERE token_sha256=?",
                     (t.isoformat(timespec="seconds"), fila["token_sha256"]))
         con.commit()
-    g.usuario = {"id": fila["id"], "correo": fila["correo"], "nombre": fila["nombre"], "rol": fila["rol"]}
+    g.usuario = {"id": fila["id"], "correo": fila["correo"], "nombre": fila["nombre"], "rol": fila["rol"],
+                 "debe_cambiar": bool(fila["debe_cambiar"])}
     g.csrf = fila["csrf"]
 
 
@@ -199,6 +202,11 @@ def requiere_rol(*roles):
                 if _es_api():
                     return jsonify(error="Tu sesión terminó. Inicia sesión de nuevo."), 401
                 return redirect(url_for("login_page"))
+            if g.usuario["debe_cambiar"] and request.endpoint not in ENDPOINTS_CAMBIO_CLAVE:
+                # Contraseña temporal: solo puede ir a Mi cuenta hasta que la cambie
+                if _es_api():
+                    return jsonify(error="Cambia tu contraseña temporal en Mi cuenta para continuar."), 403
+                return redirect(url_for("cuenta"))
             if g.usuario["rol"] not in roles:
                 if _es_api():
                     return jsonify(error="Esta acción no está disponible para tu cuenta."), 403
@@ -225,5 +233,7 @@ def puede_ver_vinedo(vinedo_id) -> bool:
     return permitidos is None or vinedo_id in permitidos
 
 
-def destino_por_rol(rol: str) -> str:
+def destino_por_rol(rol: str, debe_cambiar=False) -> str:
+    if debe_cambiar:
+        return url_for("cuenta")
     return url_for("admin_inicio") if rol == "admin" else url_for("campo_inicio")

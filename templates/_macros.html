@@ -88,3 +88,32 @@
   </div>
 </dialog>
 {%- endmacro %}
+
+
+{# ---------- Diálogo de confirmación general (icono y estilo del botón configurables) ---------- #}
+{% macro dialogo_confirmar(id, titulo, cuerpo, verbo, icono_btn, peligro=false) %}
+<dialog class="dialogo" id="{{ id }}" aria-labelledby="{{ id }}-t" aria-describedby="{{ id }}-d">
+  <div class="dialogo-cuerpo">
+    <h2 id="{{ id }}-t">{{ titulo }}</h2>
+    <p id="{{ id }}-d">{{ cuerpo }}</p>
+    <p class="aviso error" data-error hidden role="alert"></p>
+  </div>
+  <div class="dialogo-acciones">
+    <button type="button" class="btn" data-cancelar autofocus>Cancelar</button>
+    <button type="button" class="btn {{ 'btn-peligro' if peligro else 'btn-primario' }}" data-confirmar>{{ icono('loader-circle', 'girando') }}{{ icono(icono_btn) }}{{ verbo }}</button>
+  </div>
+</dialog>
+{%- endmacro %}
+
+{# ---------- Contraseña temporal: se muestra una sola vez ---------- #}
+{% macro clave_temporal(id) %}
+<div class="panel clave-temporal" id="{{ id }}" hidden tabindex="-1" aria-labelledby="{{ id }}-t">
+  <h2 id="{{ id }}-t" class="panel-titulo">{{ icono('key-round') }}Contraseña temporal</h2>
+  <p>Compártela en persona o por un canal privado. Solo se muestra esta vez; al entrar, el sistema pedirá cambiarla.</p>
+  <div class="con-boton">
+    <input class="control clave-valor" id="{{ id }}-valor" type="text" readonly aria-label="Contraseña temporal" spellcheck="false" autocomplete="off">
+    <button type="button" class="btn btn-icono" data-copiar="{{ id }}-valor" aria-label="Copiar contraseña">{{ icono('copy') }}<span class="tip" aria-hidden="true">Copiar contraseña</span></button>
+  </div>
+  <p class="ayuda" role="status" data-copiado></p>
+</div>
+{%- endmacro %}

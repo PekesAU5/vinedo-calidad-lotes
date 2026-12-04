@@ -15,7 +15,13 @@
       <span>{{ icono('user', 'i-sm') }}{{ encargados|join(', ') if encargados else 'Sin encargado asignado' }}</span>
     </div>
   </div>
+  <div class="cabecera-acciones">
+    <a class="btn" href="{{ url_for('admin_vinedo_editar', vinedo_id=v.id) }}">{{ icono('pencil') }}Editar viñedo</a>
+  </div>
 </div>
+
+{% if guardado %}<p class="aviso ok" role="status" tabindex="-1" data-enfocar>{{ icono('circle-check') }}<span>Guardaste los datos del viñedo.</span></p>
+{% elif not v.ubicacion and not v.variedad %}<p class="aviso info">{{ icono('info') }}<span>Faltan la ubicación y la variedad. <a href="{{ url_for('admin_vinedo_editar', vinedo_id=v.id) }}">Agrégalas</a> para que aparezcan en los reportes.</span></p>{% endif %}
 
 <nav class="pestanas" aria-label="Secciones del viñedo">
   <a href="{{ url_for('admin_vinedo', vinedo_id=v.id) }}" {% if tab == 'resumen' %}aria-current="page"{% endif %}>Resumen</a>

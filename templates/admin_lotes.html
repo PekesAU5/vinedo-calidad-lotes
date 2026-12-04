@@ -4,6 +4,7 @@
 {# Patrón 1 — Lista: búsqueda, un control de Filtros, tabla enmarcada y paginación #}
 {% block titulo %}Lotes{% endblock %}
 {% set hay_filtros = filtros.q or filtros.vinedo is not none or filtros.calidad %}
+{% set varios = vinedos|length > 1 or hay_sin_vinedo %}
 {% block contenido %}
 <div class="cabecera">
   <div class="cabecera-texto">
@@ -30,6 +31,7 @@
   </div>
   <div class="panel filtros-panel" id="panel-filtros" {% if filtros.vinedo is none and not filtros.calidad %}hidden{% endif %}>
     <div class="filtros-rejilla">
+      {% if varios %}
       <div class="campo">
         <label for="f-vinedo">Viñedo</label>
         <select class="control" id="f-vinedo" name="vinedo">
@@ -38,6 +40,7 @@
           {% if hay_sin_vinedo %}<option value="0" {% if filtros.vinedo == 0 %}selected{% endif %}>Sin viñedo</option>{% endif %}
         </select>
       </div>
+      {% endif %}
       <div class="campo">
         <label for="f-calidad">Calidad</label>
         <select class="control" id="f-calidad" name="calidad">
@@ -63,7 +66,7 @@
   <table>
     <caption class="sr">Lotes, ordenados del más nuevo al más antiguo</caption>
     <thead><tr>
-      <th scope="col" aria-sort="descending">Fecha</th><th scope="col">Lote</th><th scope="col" class="ocultar-movil">Viñedo</th>
+      <th scope="col" aria-sort="descending">Fecha</th><th scope="col">Lote</th>{% if varios %}<th scope="col" class="ocultar-movil">Viñedo</th>{% endif %}
       <th scope="col">Calidad</th><th scope="col" class="num ocultar-movil">Cata</th><th scope="col"><span class="sr">Abrir</span></th>
     </tr></thead>
     <tbody>
@@ -71,13 +74,13 @@
       <tr class="fila-enlace">
         <td>{{ l.creado|fecha(false) }}</td>
         <td class="primaria"><a href="{{ url_for('admin_lote', lote_id=l.id) }}">{{ l.nombre }}</a></td>
-        <td class="ocultar-movil">{{ l.vinedo_nombre or 'Sin viñedo' }}</td>
+        {% if varios %}<td class="ocultar-movil">{{ l.vinedo_nombre or 'Sin viñedo' }}</td>{% endif %}
         <td><b>{{ l.puntuacion }}</b> · {{ m.nivel_texto(l.nivel) }}</td>
         <td class="num ocultar-movil">{{ l.cata|num(1) if l.cata is not none else 'Pendiente' }}</td>
         <td class="chev">{{ icono('chevron-right') }}</td>
       </tr>
     {% else %}
-      <tr><td colspan="6">
+      <tr><td colspan="{{ 6 if varios else 5 }}">
         {% if hay_filtros %}
         <div class="vacio">
           <h2>Ningún lote coincide con tu búsqueda</h2>

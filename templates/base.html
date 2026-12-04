@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 {% if csrf_token %}<meta name="csrf-token" content="{{ csrf_token }}">{% endif %}
-<title>{% block titulo %}{% endblock %} · Calidad de lotes</title>
+<title>{% block titulo %}{% endblock %} · Sistema de Evaluación de Calidad Enológica</title>
 <link rel="preload" href="/static/fonts/inter-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/css/app.css">
 </head>
@@ -17,20 +17,22 @@
 <header class="barra">
   {% set es_admin = usuario.rol == 'admin' %}
   <div class="barra-in{{ ' con-menu' if es_admin }}" {% if es_admin %}data-menu{% endif %}>
-    <a class="marca" href="{{ url_for('admin_inicio') if es_admin else url_for('campo_inicio') }}">{{ icono('grape') }}Calidad de lotes</a>
+    <a class="marca" href="{{ url_for('admin_inicio') if es_admin else url_for('campo_inicio') }}">{{ icono('grape') }}Calidad Enológica</a>
     {% if es_admin %}
     <button type="button" class="btn menu-btn" aria-expanded="false" aria-controls="nav-principal" data-menu-btn>{{ icono('list') }}Menú</button>
     <nav class="nav" id="nav-principal" aria-label="Principal">
       <a href="{{ url_for('admin_inicio') }}" {% if seccion == 'inicio' %}aria-current="page"{% endif %}>{{ icono('layout-dashboard') }}Resumen</a>
       <a href="{{ url_for('admin_lotes') }}" {% if seccion == 'lotes' %}aria-current="page"{% endif %}>{{ icono('clipboard-list') }}Lotes</a>
       <a href="{{ url_for('admin_modelo') }}" {% if seccion == 'modelo' %}aria-current="page"{% endif %}>{{ icono('chart-column') }}Modelo</a>
+      <a href="{{ url_for('admin_usuarios') }}" {% if seccion == 'usuarios' %}aria-current="page"{% endif %}>{{ icono('users') }}Usuarios</a>
     </nav>
     {% endif %}
     <div class="cuenta">
       <span class="cuenta-nombre{{ '' if es_admin else ' ocultar-movil' }}">{{ usuario.nombre }} · {{ 'Administración' if es_admin else 'Encargado de viñedo' }}</span>
+      <a class="btn btn-icono" href="{{ url_for('cuenta') }}" aria-label="Mi cuenta" {% if seccion == 'cuenta' %}aria-current="page"{% endif %}>{{ icono('circle-user') }}<span class="txt-cuenta" aria-hidden="true">Mi cuenta</span><span class="tip" aria-hidden="true">Mi cuenta</span></a>
       <form class="form-salir" method="post" action="{{ url_for('salir') }}">
         <input type="hidden" name="csrf" value="{{ csrf_token }}">
-        <button type="submit" class="btn">{{ icono('log-out') }}Cerrar sesión</button>
+        <button type="submit" class="btn btn-salir">{{ icono('log-out') }}<span class="txt-salir">Cerrar sesión</span><span class="tip" aria-hidden="true">Cerrar sesión</span></button>
       </form>
     </div>
   </div>

@@ -23,6 +23,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 import auth
 import config
+import cuentas
 import db
 import seguridad
 from calidad import LIMITES, NIVELES, VARIABLES, Calidad, validar_datos
@@ -172,7 +173,8 @@ ICONOS = {"log-in", "log-out", "mail", "lock", "eye", "eye-off", "grape", "wine"
           "chevron-right", "check", "circle-check", "circle-alert", "triangle-alert", "octagon-alert", "star",
           "history", "chart-column", "layout-dashboard", "map-pin", "user", "refresh-cw", "trash-2", "x", "info",
           "flask-conical", "loader-circle", "clipboard-list", "save", "arrow-right", "arrow-left", "list", "sprout",
-          "search", "sliders-horizontal", "pencil", "circle-minus"}
+          "search", "sliders-horizontal", "pencil", "circle-minus", "users", "user-plus", "user-x",
+          "user-check", "circle-user", "key-round", "copy"}
 MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
 
@@ -243,7 +245,7 @@ def registrar_rutas(app):
     @app.get("/")
     def raiz():
         if g.usuario:
-            return redirect(auth.destino_por_rol(g.usuario["rol"]))
+            return redirect(auth.destino_por_rol(g.usuario["rol"], g.usuario["debe_cambiar"]))
         return redirect(url_for("login_page"))
 
     @app.get("/favicon.ico")
@@ -253,7 +255,7 @@ def registrar_rutas(app):
     @app.get("/login")
     def login_page():
         if g.usuario:
-            return redirect(auth.destino_por_rol(g.usuario["rol"]))
+            return redirect(auth.destino_por_rol(g.usuario["rol"], g.usuario["debe_cambiar"]))
         token = auth.nuevo_precsrf()
         resp = make_response(render_template("login.html", precsrf=token,
                                              salio=request.args.get("salio") == "1",
@@ -287,7 +289,7 @@ def registrar_rutas(app):
         auth.cerrar_sesion(con, request.cookies.get(auth.COOKIE_SESION))  # rota: nunca reutilizar una sesión previa
         token = auth.crear_sesion(con, u["id"])
         log.info("Login correcto: usuario=%s rol=%s ip=%s", u["id"], u["rol"], ip)
-        resp = jsonify(destino=auth.destino_por_rol(u["rol"]))
+        resp = jsonify(destino=auth.destino_por_rol(u["rol"], bool(u["debe_cambiar"])))
         auth.poner_cookie_sesion(resp, token)
         return resp
 
@@ -319,7 +321,12 @@ def registrar_rutas(app):
             "buenos_30": (sum(1 for l in recientes if l["puntuacion"] >= 60) / len(recientes)) if recientes else None,
             "sin_cata": con.execute("SELECT COUNT(*) FROM lotes WHERE cata IS NULL").fetchone()[0],
             "vinedos": len(vinedos),
+            "total": con.execute("SELECT COUNT(*) FROM lotes").fetchone()[0],
         }
+        if len(vinedos) == 1:
+            vinedos[0]["encargados"] = [r[0] for r in con.execute(
+                """SELECT u.nombre FROM asignaciones a JOIN usuarios u ON u.id=a.usuario_id
+                   WHERE a.vinedo_id=? AND u.activo=1 ORDER BY u.nombre""", (vinedos[0]["id"],))]
         tabla = [lote_dict(r) for r in con.execute(
             """SELECT l.*, v.nombre AS vinedo_nombre FROM lotes l LEFT JOIN vinedos v ON v.id=l.vinedo_id
                ORDER BY l.creado DESC, l.id DESC LIMIT 6""")]
@@ -339,7 +346,7 @@ def registrar_rutas(app):
         v = dict(v)
         encargados = [r["nombre"] for r in con.execute(
             """SELECT u.nombre FROM asignaciones a JOIN usuarios u ON u.id=a.usuario_id
-               WHERE a.vinedo_id=? ORDER BY u.nombre""", (vinedo_id,))]
+               WHERE a.vinedo_id=? AND u.activo=1 ORDER BY u.nombre""", (vinedo_id,))]
         lotes = [lote_dict(r) for r in con.execute(
             "SELECT * FROM lotes WHERE vinedo_id=? ORDER BY creado DESC, id DESC LIMIT 100", (vinedo_id,))]
         tab = "historial" if request.args.get("tab") == "historial" else "resumen"
@@ -347,7 +354,7 @@ def registrar_rutas(app):
         return render_template("admin_vinedo.html", v=v, encargados=encargados, lotes=lotes, tab=tab,
                                ultimo=ultimo, factores=factores_de(ultimo) if ultimo else [],
                                tendencia=list(reversed([l["puntuacion"] for l in lotes[:12]])),
-                               seccion="inicio")
+                               guardado=request.args.get("guardado") == "1", seccion="inicio")
 
     @app.get("/admin/lotes")
     @auth.requiere_rol("admin")
@@ -404,6 +411,178 @@ def registrar_rutas(app):
         return render_template("admin_modelo.html", m=METRICS, versiones=versiones, calificados=cal,
                                nuevos=nuevos, minimo=MIN_LOTES, peso=PESO_PROPIOS, seccion="modelo",
                                perfiles=PERFILES)
+
+    # ---------------- cuentas (administrador)
+    def _usuario_o_404(con, usuario_id):
+        u = con.execute("SELECT id, correo, nombre, rol, activo, creado, debe_cambiar FROM usuarios WHERE id=?",
+                        (usuario_id,)).fetchone()
+        if u is None:
+            abort(404)
+        u = dict(u)
+        u["vinedos"] = [r[0] for r in con.execute(
+            """SELECT v.nombre FROM asignaciones a JOIN vinedos v ON v.id=a.vinedo_id
+               WHERE a.usuario_id=? ORDER BY v.nombre""", (usuario_id,))]
+        return u
+
+    @app.get("/admin/usuarios")
+    @auth.requiere_rol("admin")
+    def admin_usuarios():
+        con = db.get_db()
+        q = texto(request.args.get("q"), 80)
+        sql = "SELECT id FROM usuarios"
+        params = []
+        if q:
+            patron = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+            sql += " WHERE nombre LIKE ? ESCAPE '\\' OR correo LIKE ? ESCAPE '\\'"
+            params = [patron, patron]
+        sql += " ORDER BY activo DESC, rol, nombre"
+        usuarios = [_usuario_o_404(con, r[0]) for r in con.execute(sql, params)]
+        return render_template("admin_usuarios.html", usuarios=usuarios, q=q, roles=cuentas.ROLES,
+                               seccion="usuarios")
+
+    @app.get("/admin/usuarios/nuevo")
+    @auth.requiere_rol("admin")
+    def admin_usuario_nuevo():
+        vinedos = [dict(r) for r in db.get_db().execute("SELECT id, nombre FROM vinedos ORDER BY nombre")]
+        return render_template("admin_usuario_nuevo.html", vinedos=vinedos, roles=cuentas.ROLES,
+                               seccion="usuarios")
+
+    @app.get("/admin/usuarios/<int:usuario_id>")
+    @auth.requiere_rol("admin")
+    def admin_usuario(usuario_id):
+        con = db.get_db()
+        u = _usuario_o_404(con, usuario_id)
+        return render_template("admin_usuario.html", u=u, roles=cuentas.ROLES, propio=u["id"] == g.usuario["id"],
+                               unico_admin=u["rol"] == "admin" and u["activo"] and cuentas.admins_activos(con) <= 1,
+                               creado=request.args.get("creado") == "1", seccion="usuarios")
+
+    def _error_validacion(e):
+        return jsonify(error=str(e), campo=e.campo), 400
+
+    @app.post("/api/usuarios")
+    @auth.requiere_rol("admin")
+    def api_crear_usuario():
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            return jsonify(error="No recibimos los datos de la cuenta. Intenta de nuevo."), 400
+        try:
+            uid, clave = cuentas.crear_usuario(db.get_db(), body.get("nombre"), body.get("correo"),
+                                               body.get("rol"), entero(body.get("vinedo_id")))
+        except cuentas.ErrorValidacion as e:
+            return _error_validacion(e)
+        log.info("Cuenta creada: usuario=%s por admin=%s", uid, g.usuario["id"])
+        return jsonify(id=uid, clave=clave, url=url_for("admin_usuario", usuario_id=uid)), 201
+
+    @app.post("/api/usuarios/<int:usuario_id>/clave")
+    @auth.requiere_rol("admin")
+    def api_restablecer_clave(usuario_id):
+        con = db.get_db()
+        _usuario_o_404(con, usuario_id)
+        if usuario_id == g.usuario["id"]:
+            return jsonify(error="Para tu propia cuenta usa Mi cuenta."), 400
+        clave = cuentas.restablecer_clave(con, usuario_id)
+        log.info("Contraseña restablecida: usuario=%s por admin=%s", usuario_id, g.usuario["id"])
+        return jsonify(clave=clave)
+
+    @app.post("/api/usuarios/<int:usuario_id>/estado")
+    @auth.requiere_rol("admin")
+    def api_estado_usuario(usuario_id):
+        con = db.get_db()
+        _usuario_o_404(con, usuario_id)
+        activo = (request.get_json(silent=True) or {}).get("activo")
+        if not isinstance(activo, bool):
+            return jsonify(error="No recibimos el estado de la cuenta. Intenta de nuevo."), 400
+        if usuario_id == g.usuario["id"]:
+            return jsonify(error="No puedes desactivar tu propia cuenta."), 400
+        try:
+            cuentas.fijar_activo(con, usuario_id, activo)
+        except cuentas.ErrorValidacion as e:
+            return _error_validacion(e)
+        log.info("Cuenta %s: usuario=%s por admin=%s", "activada" if activo else "desactivada", usuario_id,
+                 g.usuario["id"])
+        return jsonify(activo=activo)
+
+    # ---------------- Mi cuenta (ambos roles)
+    @app.get("/cuenta")
+    @auth.requiere_rol("admin", "encargado")
+    def cuenta():
+        return render_template("cuenta.html", roles=cuentas.ROLES, min_clave=cuentas.MIN_CLAVE,
+                               seccion="cuenta")
+
+    @app.post("/api/cuenta/clave")
+    @auth.requiere_rol("admin", "encargado")
+    def api_cuenta_clave():
+        body = request.get_json(silent=True) or {}
+        actual = str(body.get("actual") or "")[:cuentas.MAX_CLAVE]
+        nueva = str(body.get("nueva") or "")
+        con = db.get_db()
+        clave_limite = "cuenta:" + str(g.usuario["id"])
+        if auth.bloqueado(con, clave_limite, auth.ip_cliente()):
+            return jsonify(error=f"Por seguridad pausamos los cambios de contraseña durante "
+                                 f"{config.LOGIN_VENTANA_MIN} minutos. Intenta después."), 429
+        h = con.execute("SELECT hash FROM usuarios WHERE id=?", (g.usuario["id"],)).fetchone()[0]
+        if not auth.verificar(h, actual):
+            auth.registrar_fallo(con, clave_limite, auth.ip_cliente())
+            return jsonify(error="La contraseña actual no coincide. Revísala e intenta de nuevo.", campo="actual"), 400
+        try:
+            cuentas.cambiar_clave(con, g.usuario["id"], nueva, g.usuario["correo"],
+                                  token_actual=request.cookies.get(auth.COOKIE_SESION))
+        except cuentas.ErrorValidacion as e:
+            return _error_validacion(e)
+        auth.limpiar_fallos(con, clave_limite)
+        log.info("Contraseña cambiada: usuario=%s", g.usuario["id"])
+        return jsonify(destino=auth.destino_por_rol(g.usuario["rol"]))
+
+    # ---------------- viñedos (administrador)
+    @app.get("/admin/vinedos/nuevo")
+    @auth.requiere_rol("admin")
+    def admin_vinedo_nuevo():
+        return render_template("admin_vinedo_form.html", v=None, seccion="inicio")
+
+    @app.get("/admin/vinedos/<int:vinedo_id>/editar")
+    @auth.requiere_rol("admin")
+    def admin_vinedo_editar(vinedo_id):
+        v = db.get_db().execute("SELECT * FROM vinedos WHERE id=?", (vinedo_id,)).fetchone()
+        if v is None:
+            abort(404)
+        return render_template("admin_vinedo_form.html", v=dict(v), seccion="inicio")
+
+    def _datos_vinedo(con, body, vinedo_id=None):
+        nombre = texto(body.get("nombre"), 80)
+        if not nombre:
+            raise cuentas.ErrorValidacion("Escribe el nombre del viñedo.", "nombre")
+        otro = con.execute("SELECT id FROM vinedos WHERE nombre=? COLLATE NOCASE", (nombre,)).fetchone()
+        if otro and otro[0] != vinedo_id:
+            raise cuentas.ErrorValidacion("Ya hay un viñedo con ese nombre. Usa otro.", "nombre")
+        return nombre, texto(body.get("ubicacion"), 120), texto(body.get("variedad"), 80)
+
+    @app.post("/api/vinedos")
+    @auth.requiere_rol("admin")
+    def api_crear_vinedo():
+        con = db.get_db()
+        try:
+            nombre, ubicacion, variedad = _datos_vinedo(con, request.get_json(silent=True) or {})
+        except cuentas.ErrorValidacion as e:
+            return _error_validacion(e)
+        cur = con.execute("INSERT INTO vinedos(nombre, ubicacion, variedad, creado) VALUES(?,?,?,?)",
+                          (nombre, ubicacion, variedad, _ahora()))
+        con.commit()
+        return jsonify(url=url_for("admin_vinedo", vinedo_id=cur.lastrowid, guardado=1)), 201
+
+    @app.put("/api/vinedos/<int:vinedo_id>")
+    @auth.requiere_rol("admin")
+    def api_editar_vinedo(vinedo_id):
+        con = db.get_db()
+        if con.execute("SELECT 1 FROM vinedos WHERE id=?", (vinedo_id,)).fetchone() is None:
+            return jsonify(error="Ese viñedo ya no existe. Recarga la página."), 404
+        try:
+            nombre, ubicacion, variedad = _datos_vinedo(con, request.get_json(silent=True) or {}, vinedo_id)
+        except cuentas.ErrorValidacion as e:
+            return _error_validacion(e)
+        con.execute("UPDATE vinedos SET nombre=?, ubicacion=?, variedad=? WHERE id=?",
+                    (nombre, ubicacion, variedad, vinedo_id))
+        con.commit()
+        return jsonify(url=url_for("admin_vinedo", vinedo_id=vinedo_id, guardado=1))
 
     # ---------------- encargado de viñedo
     @app.get("/campo")

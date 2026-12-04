@@ -545,3 +545,48 @@ main:focus { outline: none; }
 .perfil p + p { margin-top: var(--s2); color: var(--texto-2); }
 .perfil-nombre { display: flex; align-items: flex-start; gap: var(--s2); font-weight: 500; }
 .perfil-nombre .i { flex: none; margin-top: 0.2em; color: var(--acento); }
+
+/* Encabezado: Mi cuenta y Cerrar sesión. Los tooltips del encabezado se abren hacia abajo. */
+.barra .tip { bottom: auto; top: calc(100% + var(--s2)); }
+.barra .btn-icono[aria-current="page"] { color: var(--acento); background: var(--acento-tinte); border-color: var(--acento-tinte); }
+.btn-salir .tip { display: none; }
+@media (max-width: 767.98px) {
+  .barra-in:not(.con-menu) .btn-salir { width: var(--toque); min-width: var(--toque); padding: 0; position: relative; }
+  .barra-in:not(.con-menu) .btn-salir .txt-salir { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .barra-in:not(.con-menu) .btn-salir .tip { display: block; }
+  .barra-in:not(.con-menu) .btn-salir:hover .tip, .barra-in:not(.con-menu) .btn-salir:focus-visible .tip { opacity: 1; transform: none; }
+  .barra-in:not(.con-menu) .cuenta { gap: var(--s2); }
+}
+.acceso-sistema { text-align: center; color: var(--texto-2); font-weight: var(--w-medio); letter-spacing: 0.01em; margin-bottom: var(--s4); }
+
+/* Gestión de cuentas */
+.estado { display: inline-flex; align-items: center; gap: var(--s1); font-weight: var(--w-medio); }
+.estado.activo { color: var(--excelente); }
+.estado.pendiente { color: var(--regular); }
+.estado.inactivo { color: var(--texto-2); }
+.datos { display: grid; gap: 0; }
+.datos > div { display: grid; grid-template-columns: minmax(96px, 160px) 1fr; gap: var(--s4); padding: var(--s3) 0; border-bottom: 1px solid var(--borde); }
+.datos > div:last-child { border-bottom: 0; padding-bottom: 0; }
+.datos > div:first-child { padding-top: 0; }
+.datos dt { color: var(--texto-2); font-size: var(--t-sec); font-weight: var(--w-medio); }
+.datos dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.valor-fijo { display: flex; align-items: center; gap: var(--s2); min-height: var(--toque); padding: 0 var(--s3); background: var(--l1-hundida); border-radius: var(--radio); margin-top: var(--s1); }
+.clave-temporal { border-color: var(--acento-tinte); margin-top: var(--s6); }
+.clave-temporal p { color: var(--texto-2); margin-bottom: var(--s3); }
+.clave-temporal .ayuda { margin: var(--s2) 0 0; min-height: 1.4em; }
+.clave-valor { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: var(--t-cuerpo); letter-spacing: 0.02em; }
+.panel + .clave-temporal, .clave-temporal + .panel { margin-top: var(--s6); }
+[data-resultado] { margin-bottom: var(--s6); }
+@media (max-width: 767.98px) {
+  .datos > div { grid-template-columns: 1fr; gap: var(--s1); }
+}
+@media (max-width: 767.98px) {
+  td .sec { overflow-wrap: anywhere; }
+}
+/* "Mi cuenta": solo icono con tooltip, salvo dentro del menú móvil del administrador, donde lleva texto. */
+.txt-cuenta { display: none; }
+@media (max-width: 767.98px) {
+  .con-menu .btn-icono:has(.txt-cuenta) { width: auto; padding: 0 var(--s4); gap: var(--s2); }
+  .con-menu .txt-cuenta { display: inline; }
+  .con-menu .btn-icono:has(.txt-cuenta) .tip { display: none; }
+}

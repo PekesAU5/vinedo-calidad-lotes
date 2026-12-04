@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{# Patrón 2 — Detalle: una cuenta, con sus datos y las acciones de acceso #}
+{% block titulo %}{{ u.nombre }}{% endblock %}
+{% block contenido %}
+<div class="cabecera">
+  <div class="cabecera-texto">
+    <nav class="migas" aria-label="Ruta"><a href="{{ url_for('admin_usuarios') }}">Usuarios</a>{{ icono('chevron-right', 'i-sm') }}<span aria-current="page">{{ u.nombre }}</span></nav>
+    <h1>{{ u.nombre }}</h1>
+    <div class="meta">
+      {% if not u.activo %}<span class="estado inactivo">{{ icono('user-x', 'i-sm') }}Desactivada</span>
+      {% elif u.debe_cambiar %}<span class="estado pendiente">{{ icono('key-round', 'i-sm') }}Contraseña temporal</span>
+      {% else %}<span class="estado activo">{{ icono('user-check', 'i-sm') }}Activa</span>{% endif %}
+      <span>{{ icono('circle-user', 'i-sm') }}{{ roles[u.rol] }}</span>
+    </div>
+  </div>
+</div>
+
+<p class="aviso" data-resultado hidden tabindex="-1"></p>
+
+<section class="panel" aria-labelledby="t-datos">
+  <h2 id="t-datos" class="panel-titulo">Datos de la cuenta</h2>
+  <dl class="datos">
+    <div><dt>Correo</dt><dd>{{ u.correo }}</dd></div>
+    <div><dt>Rol</dt><dd>{{ roles[u.rol] }}</dd></div>
+    <div><dt>Viñedo</dt><dd>{% if u.rol == 'admin' %}Todos los viñedos{% else %}{{ u.vinedos|join(', ') or 'Sin asignar' }}{% endif %}</dd></div>
+    <div><dt>Creada</dt><dd>{{ u.creado|fecha(false) }}</dd></div>
+  </dl>
+</section>
+
+{{ m.clave_temporal('clave-restablecida') }}
+
+<section class="panel" aria-labelledby="t-acceso">
+  <h2 id="t-acceso" class="panel-titulo">Acceso</h2>
+  {% if propio %}
+    <p>Es tu propia cuenta. Para cambiar tu contraseña ve a <a href="{{ url_for('cuenta') }}">Mi cuenta</a>.</p>
+  {% else %}
+    {% if u.activo %}
+    <p class="nota">Si {{ u.nombre }} olvidó su contraseña, restablécela: la anterior deja de funcionar y se cierran sus sesiones abiertas.</p>
+    {% else %}
+    <p class="nota">Esta cuenta no puede iniciar sesión. Sus lotes se conservan.</p>
+    {% endif %}
+    <div class="acciones-panel" data-acciones
+         data-api-clave="{{ url_for('api_restablecer_clave', usuario_id=u.id) }}"
+         data-api-estado="{{ url_for('api_estado_usuario', usuario_id=u.id) }}">
+      <button type="button" class="btn" data-abrir="dlg-clave" {% if not u.activo %}hidden{% endif %}>{{ icono('key-round') }}Restablecer contraseña</button>
+      {% if u.activo %}
+        <button type="button" class="btn btn-texto-peligro" data-abrir="dlg-desactivar">{{ icono('user-x') }}Desactivar cuenta</button>
+      {% else %}
+        <button type="button" class="btn" data-abrir="dlg-reactivar">{{ icono('user-check') }}Reactivar cuenta</button>
+      {% endif %}
+    </div>
+    {% if unico_admin %}<p class="nota espacio-arriba">Es la única cuenta de administración activa: crea otra antes de desactivarla.</p>{% endif %}
+  {% endif %}
+</section>
+
+{% if not propio %}
+{{ m.dialogo_confirmar('dlg-clave', '¿Restablecer la contraseña de ' ~ u.nombre ~ '?',
+   'Su contraseña actual dejará de funcionar y se cerrarán sus sesiones. Verás una contraseña temporal para compartirle.',
+   'Restablecer contraseña', 'key-round') }}
+{{ m.dialogo_confirmar('dlg-desactivar', '¿Desactivar la cuenta de ' ~ u.nombre ~ '?',
+   'No podrá iniciar sesión y se cerrarán sus sesiones abiertas. Sus lotes se conservan y puedes reactivarla cuando quieras.',
+   'Desactivar cuenta', 'user-x', peligro=true) }}
+{{ m.dialogo_confirmar('dlg-reactivar', '¿Reactivar la cuenta de ' ~ u.nombre ~ '?',
+   'Podrá iniciar sesión otra vez con su contraseña. Si no la recuerda, restablécela después.',
+   'Reactivar cuenta', 'user-check') }}
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="/static/js/gestion.js" defer></script>{% endblock %}

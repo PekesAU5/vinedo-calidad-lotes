@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{# Patrón 3 — Formulario: cambiar la contraseña propia #}
+{% block titulo %}Mi cuenta{% endblock %}
+{% block clase_body %}{{ 'modo-campo' if usuario.rol == 'encargado' }}{% endblock %}
+{% block clase_main %}pagina estrecha{% endblock %}
+{% block contenido %}
+<h1>Mi cuenta</h1>
+<p class="descripcion">{{ usuario.nombre }} · {{ usuario.correo }} · {{ roles[usuario.rol] }}</p>
+
+{% if usuario.debe_cambiar %}
+<p class="aviso info espacio-arriba" role="status">{{ icono('key-round') }}<span>Entraste con una contraseña temporal. Elige una propia para seguir usando el sistema.</span></p>
+{% endif %}
+<p class="aviso error" data-error-general role="alert" hidden></p>
+
+<form class="panel espacio-arriba" id="form-clave" novalidate data-api="{{ url_for('api_cuenta_clave') }}" data-min="{{ min_clave }}">
+  <h2 class="panel-titulo">Cambiar contraseña</h2>
+  <input type="text" name="usuario" value="{{ usuario.correo }}" autocomplete="username" hidden>
+  <div class="campo">
+    <label for="actual">{{ 'Contraseña temporal' if usuario.debe_cambiar else 'Contraseña actual' }}</label>
+    <input class="control" id="actual" name="actual" type="password" required maxlength="256"
+           autocomplete="current-password" aria-describedby="actual-error">
+    <p class="error-campo" id="actual-error" hidden></p>
+  </div>
+  <div class="campo">
+    <label for="nueva">Contraseña nueva</label>
+    <div class="con-boton">
+      <input class="control" id="nueva" name="nueva" type="password" required maxlength="256"
+             autocomplete="new-password" aria-describedby="nueva-ayuda nueva-error">
+      <button type="button" class="btn btn-icono" data-ver="nueva" aria-label="Mostrar contraseña" aria-pressed="false">
+        {{ icono('eye') }}<span class="tip" aria-hidden="true">Mostrar contraseña</span>
+      </button>
+    </div>
+    <p class="ayuda" id="nueva-ayuda">Al menos {{ min_clave }} caracteres. Una frase corta que recuerdes funciona bien.</p>
+    <p class="error-campo" id="nueva-error" hidden></p>
+  </div>
+  <div class="acciones-panel">
+    <button type="submit" class="btn btn-primario" id="btn-clave">{{ icono('loader-circle', 'girando') }}{{ icono('key-round') }}<span data-txt>Guardar contraseña</span></button>
+  </div>
+  <p class="nota espacio-arriba">Al guardar se cierran tus sesiones en otros dispositivos.</p>
+</form>
+<p class="aviso ok" data-guardado role="status" hidden tabindex="-1">{{ icono('circle-check') }}<span>Guardaste tu contraseña nueva.</span></p>
+{% endblock %}
+{% block scripts %}<script src="/static/js/gestion.js" defer></script>{% endblock %}

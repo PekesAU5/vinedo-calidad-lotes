@@ -10,9 +10,10 @@
   <div class="acceso-ilus">
     {{ ilus.hoja("tenue") }}{{ ilus.uvas() }}{{ ilus.copa("tenue") }}
   </div>
+  <p class="acceso-sistema">Sistema de Evaluación de Calidad Enológica</p>
   <div class="panel">
     <h1>Inicia sesión</h1>
-    <p class="descripcion">Consulta la calidad de tus lotes y registra nuevas mediciones.</p>
+    <p class="descripcion">Consulta la calidad estimada de cada lote y registra sus análisis de laboratorio.</p>
 
     {% if salio %}<p class="aviso ok" role="status">{{ icono('circle-check') }}<span>Cerraste sesión. Hasta pronto.</span></p>{% endif %}
     {% if expiro %}<p class="aviso info" role="status">{{ icono('info') }}<span>Tu sesión terminó por inactividad. Inicia sesión de nuevo.</span></p>{% endif %}

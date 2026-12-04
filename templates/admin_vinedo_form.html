@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{# Patrón 3 — Formulario: datos de un viñedo (nombre, ubicación y variedad) #}
+{% block titulo %}{{ 'Editar ' ~ v.nombre if v else 'Agregar viñedo' }}{% endblock %}
+{% block clase_main %}pagina estrecha{% endblock %}
+{% block contenido %}
+<nav class="migas" aria-label="Ruta"><a href="{{ url_for('admin_inicio') }}">Resumen</a>{{ icono('chevron-right', 'i-sm') }}
+  {% if v %}<a href="{{ url_for('admin_vinedo', vinedo_id=v.id) }}">{{ v.nombre }}</a>{{ icono('chevron-right', 'i-sm') }}<span aria-current="page">Editar</span>
+  {% else %}<span aria-current="page">Agregar viñedo</span>{% endif %}</nav>
+<h1>{{ 'Editar viñedo' if v else 'Agregar viñedo' }}</h1>
+<p class="descripcion">El nombre aparece en el resumen, en los lotes y en el teléfono de los encargados.</p>
+
+<p class="aviso error" data-error-general role="alert" hidden></p>
+
+<form class="panel espacio-arriba" id="form-vinedo" novalidate
+      data-api="{{ url_for('api_editar_vinedo', vinedo_id=v.id) if v else url_for('api_crear_vinedo') }}"
+      data-metodo="{{ 'PUT' if v else 'POST' }}">
+  <div class="campo">
+    <label for="nombre">Nombre del viñedo</label>
+    <input class="control" id="nombre" name="nombre" type="text" required maxlength="80" autocomplete="off"
+           value="{{ v.nombre if v }}" aria-describedby="nombre-error">
+    <p class="error-campo" id="nombre-error" hidden></p>
+  </div>
+  <div class="campo">
+    <label for="ubicacion">Ubicación <span class="opcional">(opcional)</span></label>
+    <input class="control" id="ubicacion" name="ubicacion" type="text" maxlength="120" autocomplete="off"
+           value="{{ v.ubicacion if v }}" placeholder="Valle de Guadalupe, B.C." aria-describedby="ubicacion-ayuda">
+    <p class="ayuda" id="ubicacion-ayuda">Municipio, valle o región.</p>
+  </div>
+  <div class="campo">
+    <label for="variedad">Variedad principal <span class="opcional">(opcional)</span></label>
+    <input class="control" id="variedad" name="variedad" type="text" maxlength="80" autocomplete="off"
+           value="{{ v.variedad if v }}" placeholder="Chenin blanc" aria-describedby="variedad-ayuda">
+    <p class="ayuda" id="variedad-ayuda">Uva que más se cultiva en este viñedo.</p>
+  </div>
+  <div class="acciones-panel">
+    <a class="btn" href="{{ url_for('admin_vinedo', vinedo_id=v.id) if v else url_for('admin_inicio') }}">Cancelar</a>
+    <button type="submit" class="btn btn-primario" id="btn-vinedo">{{ icono('loader-circle', 'girando') }}{{ icono('check') }}<span data-txt>{{ 'Guardar cambios' if v else 'Agregar viñedo' }}</span></button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="/static/js/gestion.js" defer></script>{% endblock %}

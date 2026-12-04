@@ -66,6 +66,9 @@ def migrar(con, metrics_test=None):
         if col not in cols:
             con.execute(f"ALTER TABLE lotes ADD COLUMN {col} {tipo}")  # nombres fijos, no vienen del usuario
     con.execute("CREATE INDEX IF NOT EXISTS ix_lotes_vinedo ON lotes(vinedo_id, id)")
+    if "debe_cambiar" not in {r[1] for r in con.execute("PRAGMA table_info(usuarios)")}:
+        # 1 = entra con contraseña temporal y debe cambiarla antes de usar el sistema
+        con.execute("ALTER TABLE usuarios ADD COLUMN debe_cambiar INTEGER NOT NULL DEFAULT 0")
     if metrics_test and not con.execute("SELECT 1 FROM modelos").fetchone():
         t = metrics_test
         con.execute("INSERT INTO modelos VALUES(1,?,0,?,?,?,?,?,?)",

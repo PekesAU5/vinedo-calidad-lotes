@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{# Patrón 1 — Lista: búsqueda, tabla enmarcada y una acción principal para agregar #}
+{% block titulo %}Usuarios{% endblock %}
+{% block contenido %}
+<div class="cabecera">
+  <div class="cabecera-texto">
+    <h1>Usuarios</h1>
+    <p class="descripcion">Personas que pueden entrar al sistema. Crea cuentas, restablece contraseñas olvidadas o desactiva el acceso de quien ya no participa.</p>
+  </div>
+  <div class="cabecera-acciones">
+    <a class="btn btn-primario" href="{{ url_for('admin_usuario_nuevo') }}">{{ icono('user-plus') }}Agregar usuario</a>
+  </div>
+</div>
+
+<form method="get" action="{{ url_for('admin_usuarios') }}">
+  <div class="herramientas">
+    <div class="campo buscador">
+      <label for="q">Buscar</label>
+      <div class="con-icono">
+        {{ icono('search') }}
+        <input class="control" id="q" name="q" type="search" value="{{ q }}" maxlength="80"
+               aria-describedby="q-ayuda" data-atajo="/">
+      </div>
+      <span class="ayuda sr" id="q-ayuda">Busca por nombre o correo. Pulsa / para ir a la búsqueda.</span>
+    </div>
+    <button type="submit" class="btn">Buscar usuarios</button>
+  </div>
+</form>
+
+{% if q %}
+<div class="chips" aria-label="Búsqueda activa">
+  <a class="chip" href="{{ url_for('admin_usuarios') }}">Búsqueda: {{ q }} {{ icono('x', 'i-sm') }}<span class="sr">Quitar</span></a>
+</div>
+{% endif %}
+
+<div class="marco-tabla">
+  <table>
+    <caption class="sr">Usuarios del sistema</caption>
+    <thead><tr>
+      <th scope="col">Nombre</th><th scope="col" class="ocultar-movil">Rol</th><th scope="col" class="ocultar-movil">Viñedo</th>
+      <th scope="col">Estado</th><th scope="col"><span class="sr">Abrir</span></th>
+    </tr></thead>
+    <tbody>
+    {% for u in usuarios %}
+      <tr class="fila-enlace">
+        <td class="primaria"><a href="{{ url_for('admin_usuario', usuario_id=u.id) }}">{{ u.nombre }}</a><span class="sec">{{ u.correo }}</span></td>
+        <td class="ocultar-movil">{{ roles[u.rol] }}</td>
+        <td class="ocultar-movil">{% if u.rol == 'admin' %}Todos{% else %}{{ u.vinedos|join(', ') or 'Sin asignar' }}{% endif %}</td>
+        <td>{% if not u.activo %}<span class="estado inactivo">{{ icono('user-x', 'i-sm') }}Desactivada</span>
+            {% elif u.debe_cambiar %}<span class="estado pendiente">{{ icono('key-round', 'i-sm') }}Contraseña temporal</span>
+            {% else %}<span class="estado activo">{{ icono('user-check', 'i-sm') }}Activa</span>{% endif %}</td>
+        <td class="chev">{{ icono('chevron-right') }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5">
+        <div class="vacio">
+          <h2>Ningún usuario coincide con «{{ q }}»</h2>
+          <p>Revisa el nombre o el correo, o quita la búsqueda para ver todas las cuentas.</p>
+          <div class="acciones-vacio">
+            <a class="btn" href="{{ url_for('admin_usuarios') }}">Quitar la búsqueda</a>
+            <a class="btn btn-primario" href="{{ url_for('admin_usuario_nuevo') }}">{{ icono('user-plus') }}Agregar usuario</a>
+          </div>
+        </div>
+      </td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="paginacion"><span>{{ usuarios|length }} {{ 'cuenta' if usuarios|length == 1 else 'cuentas' }}</span></div>
+</div>
+{% endblock %}

@@ -1,4 +1,4 @@
-# Evaluador de calidad de lotes de vino
+# Sistema de Evaluación de Calidad Enológica
 
 Flask + SQLite + un modelo de scikit-learn. Cada lote recibe una puntuación de calidad de 0 a 100,
 un nivel (Excelente, Buena, Regular, Baja) y la lista de mediciones que más la están bajando.
@@ -18,8 +18,8 @@ copy .env.example .env
 
 Abre http://localhost:5000.
 
-- `seed.py` crea los viñedos, los usuarios de prueba y 8 lotes de ejemplo por viñedo. Puedes correrlo
-  otra vez sin duplicar nada. Con `--sin-lotes` crea solo viñedos y usuarios.
+- `seed.py` crea el viñedo, los usuarios de prueba y 12 lotes de ejemplo. Puedes correrlo
+  otra vez sin duplicar nada. Con `--sin-lotes` crea solo el viñedo y los usuarios.
 - `python train.py` (opcional) reentrena desde cero y regenera `model.joblib` y `metrics.json`.
 - La fuente Inter y los iconos Lucide están dentro de `static/`; la página no llama a servicios externos.
 
@@ -31,11 +31,28 @@ al menos 12 caracteres. No uses estas contraseñas fuera de tu equipo.
 
 | Rol | Correo | Contraseña | Qué ve |
 | --- | --- | --- | --- |
-| Administrador | admin@vinedo.test | Admin-Prueba-2026 | Todos los viñedos, comparaciones, historial, calificación de cata y reentrenamiento. No captura lotes. |
-| Encargado | encargado1@vinedo.test | Campo-Prueba-2026 | Solo Viñedo El Mirador. Registra lotes desde el celular. |
-| Encargado | encargado2@vinedo.test | Campo-Prueba-2026 | Solo Viñedo Los Encinos y Viñedo Santa Rosa. |
+| Administrador | admin@vinedo.test | Admin-Prueba-2026 | Resumen, historial, calificación de cata, usuarios, datos del viñedo y reentrenamiento. No captura lotes. |
+| Encargado | encargado1@vinedo.test | Campo-Prueba-2026 | Solo su viñedo. Registra lotes desde el celular. |
 
 Al entrar, el administrador llega a `/admin` y el encargado a `/campo`.
+
+## Cuentas y viñedo
+
+- **Crear cuentas:** como administrador, entra a **Usuarios → Agregar usuario**. El sistema genera una
+  contraseña temporal que se muestra una sola vez; la persona la usa para entrar y el sistema le pide
+  elegir una propia antes de continuar.
+- **Contraseña olvidada:** en **Usuarios**, abre la cuenta y pulsa **Restablecer contraseña**. Ahí mismo
+  puedes **Desactivar cuenta** (sus lotes se conservan). No se puede desactivar la última cuenta de
+  administración.
+- **Cambiar tu contraseña:** icono de **Mi cuenta** en el encabezado.
+- **Nombre del viñedo:** en **Resumen → Editar datos del viñedo** (nombre, ubicación y variedad).
+- **Desde la consola** (útil si nadie puede entrar):
+
+  ```bash
+  python gestion.py usuarios               # lista las cuentas
+  python gestion.py clave admin@vinedo.test  # pide una contraseña nueva, sin mostrarla
+  python gestion.py un-vinedo              # une todos los viñedos en «Viñedo principal», sin borrar lotes
+  ```
 
 ## Cómo se calcula la calidad
 
