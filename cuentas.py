@@ -48,8 +48,7 @@ def _cerrar_sesiones(con, usuario_id, excepto_token=None):
         con.execute("DELETE FROM sesiones WHERE usuario_id=?", (usuario_id,))
 
 
-def crear_usuario(con, nombre, correo, rol, vinedo_id=None):
-    """Crea la cuenta con una contraseña temporal. Devuelve (id, clave_temporal)."""
+def _validar_datos(con, nombre, correo, rol, vinedo_id, usuario_id=None):
     nombre = limpiar(nombre, 80)
     correo = auth.normalizar_correo(correo)
     if not nombre:
@@ -58,11 +57,18 @@ def crear_usuario(con, nombre, correo, rol, vinedo_id=None):
         raise ErrorValidacion("Escribe un correo con el formato nombre@dominio.mx.", "correo")
     if rol not in ROLES:
         raise ErrorValidacion("Elige un rol: Administración o Encargado de viñedo.", "rol")
-    if con.execute("SELECT 1 FROM usuarios WHERE correo=?", (correo,)).fetchone():
+    otro = con.execute("SELECT id FROM usuarios WHERE correo=?", (correo,)).fetchone()
+    if otro and otro[0] != usuario_id:
         raise ErrorValidacion("Ya existe una cuenta con ese correo. Búscala en la lista de usuarios.", "correo")
     if rol == "encargado":
         if vinedo_id is None or not con.execute("SELECT 1 FROM vinedos WHERE id=?", (vinedo_id,)).fetchone():
             raise ErrorValidacion("Elige el viñedo que va a registrar esta persona.", "vinedo")
+    return nombre, correo
+
+
+def crear_usuario(con, nombre, correo, rol, vinedo_id=None):
+    """Crea la cuenta con una contraseña temporal. Devuelve (id, clave_temporal)."""
+    nombre, correo = _validar_datos(con, nombre, correo, rol, vinedo_id)
     clave = clave_temporal()
     cur = con.execute(
         "INSERT INTO usuarios(correo, nombre, rol, hash, activo, creado, debe_cambiar) VALUES(?,?,?,?,1,?,1)",
@@ -72,6 +78,24 @@ def crear_usuario(con, nombre, correo, rol, vinedo_id=None):
         con.execute("INSERT INTO asignaciones VALUES(?, ?)", (uid, vinedo_id))
     con.commit()
     return uid, clave
+
+
+def editar_usuario(con, usuario_id, nombre, correo, rol, vinedo_id=None, propio=False):
+    """Cambia nombre, correo, rol y viñedo asignado. Nadie se quita su propio rol de administración,
+    y no se puede dejar el sistema sin una cuenta de administración activa."""
+    u = con.execute("SELECT rol, activo FROM usuarios WHERE id=?", (usuario_id,)).fetchone()
+    if propio and rol != u["rol"]:
+        raise ErrorValidacion("No puedes cambiar tu propio rol. Pídelo a otra cuenta de administración.", "rol")
+    if u["rol"] == "admin" and rol != "admin" and u["activo"] and admins_activos(con) <= 1:
+        raise ErrorValidacion("Es la única cuenta de administración activa. Crea otra antes de cambiarle el rol.", "rol")
+    nombre, correo = _validar_datos(con, nombre, correo, rol, vinedo_id, usuario_id)
+    con.execute("UPDATE usuarios SET nombre=?, correo=?, rol=? WHERE id=?", (nombre, correo, rol, usuario_id))
+    con.execute("DELETE FROM asignaciones WHERE usuario_id=?", (usuario_id,))
+    if rol == "encargado":
+        con.execute("INSERT INTO asignaciones VALUES(?, ?)", (usuario_id, vinedo_id))
+    if rol != u["rol"]:
+        _cerrar_sesiones(con, usuario_id)  # entra de nuevo y llega a la pantalla de su nuevo rol
+    con.commit()
 
 
 def restablecer_clave(con, usuario_id):

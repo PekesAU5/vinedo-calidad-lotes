@@ -590,3 +590,13 @@ main:focus { outline: none; }
   .con-menu .txt-cuenta { display: inline; }
   .con-menu .btn-icono:has(.txt-cuenta) .tip { display: none; }
 }
+/* Encabezado en anchos medianos (768-1279): sin iconos en la navegación y "Cerrar sesión" solo con icono y tooltip. */
+@media (min-width: 768px) and (max-width: 1279.98px) {
+  .barra-in { gap: var(--s4); }
+  .nav a .i { display: none; }
+  .btn-salir { width: var(--toque); min-width: var(--toque); padding: 0; position: relative; }
+  .btn-salir .txt-salir { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .btn-salir .tip { display: block; }
+  .btn-salir:hover .tip, .btn-salir:focus-visible .tip { opacity: 1; transform: none; }
+}
+.aviso + .panel, .aviso + .pestanas { margin-top: var(--s6); }

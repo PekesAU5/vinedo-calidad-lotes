@@ -88,6 +88,7 @@
     </dl>
     <div class="acciones-panel">
       <a class="btn" href="{{ url_for('admin_vinedo_editar', vinedo_id=v.id) }}">{{ icono('pencil') }}Editar datos del viñedo</a>
+      <a class="btn" href="{{ url_for('admin_usuarios') }}">{{ icono('users') }}Cambiar encargados</a>
       <a class="btn btn-fantasma" href="{{ url_for('admin_vinedo', vinedo_id=v.id, tab='historial') }}">{{ icono('history') }}Ver tendencia e historial</a>
     </div>
   </div>

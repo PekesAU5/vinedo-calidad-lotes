@@ -14,7 +14,12 @@
       <span>{{ icono('circle-user', 'i-sm') }}{{ roles[u.rol] }}</span>
     </div>
   </div>
+  <div class="cabecera-acciones">
+    <a class="btn" href="{{ url_for('admin_usuario_editar', usuario_id=u.id) }}">{{ icono('pencil') }}Editar cuenta</a>
+  </div>
 </div>
+
+{% if guardado %}<p class="aviso ok" role="status" tabindex="-1" data-enfocar>{{ icono('circle-check') }}<span>Guardaste los cambios de la cuenta.</span></p>{% endif %}
 
 <p class="aviso" data-resultado hidden tabindex="-1"></p>
 

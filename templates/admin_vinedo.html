@@ -16,6 +16,7 @@
     </div>
   </div>
   <div class="cabecera-acciones">
+    <a class="btn" href="{{ url_for('admin_usuarios') }}">{{ icono('users') }}Cambiar encargados</a>
     <a class="btn" href="{{ url_for('admin_vinedo_editar', vinedo_id=v.id) }}">{{ icono('pencil') }}Editar viñedo</a>
   </div>
 </div>

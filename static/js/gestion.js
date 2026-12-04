@@ -77,13 +77,15 @@ document.addEventListener("DOMContentLoaded", () => {
     const ayudaRol = document.querySelector("[data-ayuda-rol]");
     const sincronizarRol = () => {
       campoVinedo.hidden = rol.value !== "encargado";
-      ayudaRol.textContent = ayudaRol.dataset[rol.value];
+      if (ayudaRol) ayudaRol.textContent = ayudaRol.dataset[rol.value];
     };
+    const editando = formUsuario.dataset.metodo === "PUT";
     rol.addEventListener("change", sincronizarRol);
     sincronizarRol();
     enlazarFormulario(formUsuario, {
       boton: document.getElementById("btn-crear"),
-      textoCarga: "Creando cuenta…",
+      textoCarga: editando ? "Guardando…" : "Creando cuenta…",
+      metodo: formUsuario.dataset.metodo,
       campos: {
         nombre: (el) => el.value.trim() ? "" : "Escribe el nombre de la persona.",
         correo: (el) => RE_CORREO.test(el.value.trim()) ? "" : "Escribe un correo con el formato nombre@dominio.mx.",
@@ -95,6 +97,7 @@ document.addEventListener("DOMContentLoaded", () => {
         vinedo_id: document.getElementById("vinedo")?.value ?? null,
       }),
       alTerminar: (d) => {
+        if (editando) { location.assign(d.url); return; }  // URL generada por el servidor
         formUsuario.hidden = true;
         document.querySelector(".descripcion").hidden = true;
         const listo = document.querySelector("[data-creado]");

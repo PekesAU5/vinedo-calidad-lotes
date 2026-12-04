@@ -202,3 +202,57 @@ def test_un_solo_vinedo_desde_la_consola(tmp_path, monkeypatch, datos):
     enc = con.execute("SELECT COUNT(*) FROM usuarios WHERE rol='encargado'").fetchone()[0]
     assert con.execute("SELECT COUNT(*) FROM asignaciones WHERE vinedo_id=?", (vid,)).fetchone()[0] == enc
     con.close()
+
+
+# ---------- Editar cuentas ----------
+def test_editar_encargado_cambia_datos_y_vinedo(admin, datos):
+    correo, d = crear(admin, datos)
+    uid = int(d["url"].rsplit("/", 1)[1])
+    assert admin.get(f"/admin/usuarios/{uid}/editar").status_code == 200
+    nuevo = correo_nuevo()
+    r = admin.put(f"/api/usuarios/{uid}", json={"nombre": "Nombre Cambiado", "correo": nuevo,
+                                                "rol": "encargado", "vinedo_id": datos["Viñedo B"]})
+    assert r.status_code == 200 and "guardado=1" in r.get_json()["url"]
+    html = admin.get(r.get_json()["url"]).get_data(as_text=True)
+    assert "Nombre Cambiado" in html and nuevo in html and "Viñedo B" in html
+    assert Navegador().login(correo, d["clave"]).status_code == 401   # el correo viejo ya no sirve
+    n = Navegador()
+    assert n.login(nuevo, d["clave"]).status_code == 200
+    n.post("/api/cuenta/clave", json={"actual": d["clave"], "nueva": "Frase-Del-Encargado-1"})
+    assert n.get(f"/campo?v={datos['Viñedo B']}").status_code == 200
+    assert n.get(f"/campo?v={datos['Viñedo A']}").status_code == 404  # ya no ve su viñedo anterior
+
+
+def test_editar_valida_y_protege_roles(admin, datos):
+    correo, d = crear(admin, datos)
+    uid = int(d["url"].rsplit("/", 1)[1])
+    base = {"nombre": "X", "correo": correo, "rol": "encargado", "vinedo_id": datos["Viñedo A"]}
+    assert admin.put(f"/api/usuarios/{uid}", json={**base, "correo": ENC1}).get_json()["campo"] == "correo"
+    assert admin.put(f"/api/usuarios/{uid}", json={**base, "rol": "root"}).status_code == 400
+    assert admin.put(f"/api/usuarios/{uid}", json={**base, "vinedo_id": None}).get_json()["campo"] == "vinedo"
+    # Nadie se quita su propio rol de administración
+    r = admin.put(f"/api/usuarios/{datos[ADMIN]}", json={"nombre": "Admin", "correo": ADMIN, "rol": "encargado",
+                                                       "vinedo_id": datos["Viñedo A"]})
+    assert r.status_code == 400 and r.get_json()["campo"] == "rol"
+    assert admin.put(f"/api/usuarios/{datos[ADMIN]}", json={"nombre": "Admin", "correo": ADMIN,
+                                                          "rol": "admin"}).status_code == 200
+    assert admin.put("/api/usuarios/999999", json=base).status_code == 404
+
+
+def test_encargado_no_edita_cuentas(enc1, datos):
+    assert enc1.get(f"/admin/usuarios/{datos[ENC1]}/editar").status_code == 403
+    assert enc1.put(f"/api/usuarios/{datos[ENC1]}", json={"nombre": "Yo", "correo": ENC1, "rol": "admin"}).status_code == 403
+
+
+def test_cambiar_rol_cierra_sus_sesiones(admin, datos):
+    correo, d = crear(admin, datos)
+    uid = int(d["url"].rsplit("/", 1)[1])
+    n = Navegador()
+    n.login(correo, d["clave"])
+    admin.put(f"/api/usuarios/{uid}", json={"nombre": "Ascendido", "correo": correo, "rol": "admin"})
+    assert n.get("/cuenta").status_code in (302, 401)
+    con = db.conectar()
+    assert con.execute("SELECT COUNT(*) FROM asignaciones WHERE usuario_id=?", (uid,)).fetchone()[0] == 0
+    con.execute("UPDATE usuarios SET activo=0 WHERE id=?", (uid,))  # no dejar admins extra para otras pruebas
+    con.commit()
+    con.close()

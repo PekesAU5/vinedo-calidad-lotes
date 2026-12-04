@@ -444,8 +444,35 @@ def registrar_rutas(app):
     @auth.requiere_rol("admin")
     def admin_usuario_nuevo():
         vinedos = [dict(r) for r in db.get_db().execute("SELECT id, nombre FROM vinedos ORDER BY nombre")]
-        return render_template("admin_usuario_nuevo.html", vinedos=vinedos, roles=cuentas.ROLES,
+        return render_template("admin_usuario_nuevo.html", u=None, vinedos=vinedos, roles=cuentas.ROLES,
                                seccion="usuarios")
+
+    @app.get("/admin/usuarios/<int:usuario_id>/editar")
+    @auth.requiere_rol("admin")
+    def admin_usuario_editar(usuario_id):
+        con = db.get_db()
+        u = _usuario_o_404(con, usuario_id)
+        u["vinedo_id"] = next(iter(r[0] for r in con.execute(
+            "SELECT vinedo_id FROM asignaciones WHERE usuario_id=? ORDER BY vinedo_id", (usuario_id,))), None)
+        vinedos = [dict(r) for r in con.execute("SELECT id, nombre FROM vinedos ORDER BY nombre")]
+        return render_template("admin_usuario_nuevo.html", u=u, vinedos=vinedos, roles=cuentas.ROLES,
+                               propio=u["id"] == g.usuario["id"], seccion="usuarios")
+
+    @app.put("/api/usuarios/<int:usuario_id>")
+    @auth.requiere_rol("admin")
+    def api_editar_usuario(usuario_id):
+        con = db.get_db()
+        _usuario_o_404(con, usuario_id)
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            return jsonify(error="No recibimos los datos de la cuenta. Intenta de nuevo."), 400
+        try:
+            cuentas.editar_usuario(con, usuario_id, body.get("nombre"), body.get("correo"), body.get("rol"),
+                                   entero(body.get("vinedo_id")), propio=usuario_id == g.usuario["id"])
+        except cuentas.ErrorValidacion as e:
+            return _error_validacion(e)
+        log.info("Cuenta editada: usuario=%s por admin=%s", usuario_id, g.usuario["id"])
+        return jsonify(url=url_for("admin_usuario", usuario_id=usuario_id, guardado=1))
 
     @app.get("/admin/usuarios/<int:usuario_id>")
     @auth.requiere_rol("admin")
@@ -454,7 +481,7 @@ def registrar_rutas(app):
         u = _usuario_o_404(con, usuario_id)
         return render_template("admin_usuario.html", u=u, roles=cuentas.ROLES, propio=u["id"] == g.usuario["id"],
                                unico_admin=u["rol"] == "admin" and u["activo"] and cuentas.admins_activos(con) <= 1,
-                               creado=request.args.get("creado") == "1", seccion="usuarios")
+                               guardado=request.args.get("guardado") == "1", seccion="usuarios")
 
     def _error_validacion(e):
         return jsonify(error=str(e), campo=e.campo), 400
