@@ -9,7 +9,7 @@ En los comandos, cambia `TU_USUARIO` por tu usuario de PythonAnywhere.
 ## 1. Código y dependencias (consola Bash)
 
 ```bash
-git clone https://github.com/DUENO/vinedo-calidad-lotes.git
+git clone https://github.com/PekesAU5/vinedo-calidad-lotes.git
 cd vinedo-calidad-lotes
 python3.13 -m venv ~/.venvs/vinedo
 ~/.venvs/vinedo/bin/pip install --no-cache-dir -r requirements.txt
