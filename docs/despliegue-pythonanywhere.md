@@ -1,8 +1,8 @@
 # Publicar en PythonAnywhere (plan gratuito)
 
 El plan Beginner cuesta $0: una app web en `TU_USUARIO.pythonanywhere.com` con HTTPS, 512 MB de disco
-y 2 consolas. La app gratuita se apaga si no la renuevas: entra a la pestaña **Web** y pulsa
-**Run until 3 months from today** cuando te lo pida.
+y 2 consolas. La app gratuita se apaga si no la renuevas cada mes: entra a la pestaña **Web** y pulsa
+**Run until 1 month from today** (PythonAnywhere avisa por correo una semana antes).
 
 En los comandos, cambia `TU_USUARIO` por tu usuario de PythonAnywhere.
 
@@ -11,11 +11,13 @@ En los comandos, cambia `TU_USUARIO` por tu usuario de PythonAnywhere.
 ```bash
 git clone https://github.com/PekesAU5/vinedo-calidad-lotes.git
 cd vinedo-calidad-lotes
-python3.13 -m venv ~/.venvs/vinedo
+python3.13 -m venv --system-site-packages ~/.venvs/vinedo
 ~/.venvs/vinedo/bin/pip install --no-cache-dir -r requirements.txt
 ```
 
-`--no-cache-dir` evita llenar los 512 MB con la caché de pip.
+`--system-site-packages` reutiliza numpy, pandas y scipy que PythonAnywhere ya trae; pip solo instala
+lo que falta (scikit-learn 1.9.1, argon2, dotenv). Así el proyecto ocupa unos 90 MB de los 512.
+Si pip avisa de un conflicto con `dash`, ignóralo: es un paquete del sistema que esta app no usa.
 
 ## 2. Configuración y usuarios
 
