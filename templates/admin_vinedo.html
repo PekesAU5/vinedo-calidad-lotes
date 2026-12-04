@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% import "_ilustraciones.html" as ilus %}
+{# Patrón 2 — Detalle: un viñedo, con pestañas Resumen | Historial #}
+{% block titulo %}{{ v.nombre }}{% endblock %}
+{% block contenido %}
+<div class="cabecera">
+  <div class="cabecera-texto">
+    <nav class="migas" aria-label="Ruta"><a href="{{ url_for('admin_inicio') }}">Resumen</a>{{ icono('chevron-right', 'i-sm') }}<span aria-current="page">{{ v.nombre }}</span></nav>
+    <h1>{{ v.nombre }}</h1>
+    <div class="meta">
+      {% if ultimo %}{{ m.nivel_texto(ultimo.nivel) }}{% endif %}
+      {% if v.ubicacion %}<span>{{ icono('map-pin', 'i-sm') }}{{ v.ubicacion }}</span>{% endif %}
+      {% if v.variedad %}<span>{{ icono('grape', 'i-sm') }}{{ v.variedad }}</span>{% endif %}
+      <span>{{ icono('user', 'i-sm') }}{{ encargados|join(', ') if encargados else 'Sin encargado asignado' }}</span>
+    </div>
+  </div>
+</div>
+
+<nav class="pestanas" aria-label="Secciones del viñedo">
+  <a href="{{ url_for('admin_vinedo', vinedo_id=v.id) }}" {% if tab == 'resumen' %}aria-current="page"{% endif %}>Resumen</a>
+  <a href="{{ url_for('admin_vinedo', vinedo_id=v.id, tab='historial') }}" {% if tab == 'historial' %}aria-current="page"{% endif %}>Historial ({{ lotes|length }})</a>
+</nav>
+
+{% if tab == 'resumen' %}
+  {% if ultimo %}
+  <div class="hero">
+    <section class="panel hero-medidor" aria-labelledby="t-med">
+      <h2 id="t-med" class="sr">Calidad del último lote</h2>
+      {{ m.medidor_calidad(ultimo.puntuacion, ultimo.nivel, titulo="Calidad del último lote") }}
+      <p class="pie">Último lote: <a href="{{ url_for('admin_lote', lote_id=ultimo.id) }}">{{ ultimo.nombre }}</a>, {{ ultimo.creado|fecha(false) }}.</p>
+    </section>
+    <section class="panel" aria-labelledby="t-fac">
+      <h2 id="t-fac" class="panel-titulo">¿Qué está afectando la calidad?</h2>
+      {{ m.factores_lista(factores) }}
+    </section>
+  </div>
+  {% if tendencia|length > 1 %}
+  <section class="seccion" aria-labelledby="t-tend">
+    <h2 id="t-tend">Tendencia</h2>
+    <p class="descripcion">Puntuación de los últimos {{ tendencia|length }} lotes, del más antiguo al más reciente: {{ tendencia|join(', ') }}.</p>
+    <div class="panel">
+      {% set n = tendencia|length %}
+      <svg class="tendencia" viewBox="0 0 600 160" role="img" aria-label="Tendencia de calidad: {{ tendencia|join(', ') }}">
+        {% for corte in (40, 60, 80) %}<line x1="32" x2="600" y1="{{ 150 - corte * 1.4 }}" y2="{{ 150 - corte * 1.4 }}" class="guia"/><text x="0" y="{{ 154 - corte * 1.4 }}" class="eje">{{ corte }}</text>{% endfor %}
+        <polyline class="linea" points="{% for p in tendencia %}{{ 40 + loop.index0 * (550 / (n - 1)) }},{{ 150 - p * 1.4 }} {% endfor %}"/>
+        {% for p in tendencia %}<circle class="punto" cx="{{ 40 + loop.index0 * (550 / (n - 1)) }}" cy="{{ 150 - p * 1.4 }}" r="4"/>{% endfor %}
+      </svg>
+    </div>
+  </section>
+  {% endif %}
+  {% else %}
+  <div class="panel vacio">
+    {{ ilus.barrica() }}
+    <h2>Este viñedo aún no tiene lotes</h2>
+    <p>Cuando {{ encargados|join(' o ') if encargados else 'su encargado' }} registre el primer lote, aquí verás su calidad y qué la afecta.</p>
+  </div>
+  {% endif %}
+{% else %}
+  <div class="marco-tabla">
+    <table>
+      <caption class="sr">Historial de lotes de {{ v.nombre }}</caption>
+      <thead><tr><th scope="col">Lote</th><th scope="col">Calidad</th><th scope="col" class="num">Cata</th><th scope="col" class="ocultar-movil">Fecha</th><th scope="col"><span class="sr">Abrir</span></th></tr></thead>
+      <tbody>
+      {% for l in lotes %}
+        <tr class="fila-enlace">
+          <td class="primaria"><a href="{{ url_for('admin_lote', lote_id=l.id) }}">{{ l.nombre }}</a></td>
+          <td><b>{{ l.puntuacion }}</b> · {{ m.nivel_texto(l.nivel) }}</td>
+          <td class="num">{{ l.cata|num(1) if l.cata is not none else 'Pendiente' }}</td>
+          <td class="ocultar-movil">{{ l.creado|fecha }}</td>
+          <td class="chev">{{ icono('chevron-right') }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5"><div class="vacio"><h2>Sin lotes todavía</h2><p>El historial aparece cuando el encargado registra su primer lote.</p></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}

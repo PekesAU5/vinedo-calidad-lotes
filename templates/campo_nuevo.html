@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{# Patrón 3 — Formulario (asistente): 4 pasos cortos, acciones fijas abajo, borrador guardado en el teléfono #}
+{% block titulo %}Registrar lote{% endblock %}
+{% block clase_body %}modo-campo{% endblock %}
+{% block clase_main %}pagina estrecha{% endblock %}
+{% set pasos = [
+  ("Lote", "Elige el viñedo y ponle nombre al lote.", []),
+  ("Acidez y pH", "Mediciones de acidez del análisis de laboratorio.", ["fixed_acidity", "volatile_acidity", "citric_acid", "pH"]),
+  ("Azúcar y sales", "Azúcar residual, cloruros, sulfatos y densidad.", ["residual_sugar", "chlorides", "sulphates", "density"]),
+  ("Azufre y alcohol", "Últimos 3 datos. Al terminar verás la calidad del lote.", ["free_sulfur_dioxide", "total_sulfur_dioxide", "alcohol"]),
+] %}
+{% set ejemplos = {"fixed_acidity": "6.8", "volatile_acidity": "0.26", "citric_acid": "0.32", "pH": "3.20",
+  "residual_sugar": "4.5", "chlorides": "0.040", "sulphates": "0.48", "density": "0.9930",
+  "free_sulfur_dioxide": "34", "total_sulfur_dioxide": "130", "alcohol": "11.5"} %}
+{% block contenido %}
+<nav class="migas" aria-label="Ruta"><a href="{{ url_for('campo_inicio', v=actual.id) }}">{{ actual.nombre }}</a>{{ icono('chevron-right', 'i-sm') }}<span aria-current="page">Registrar lote</span></nav>
+<h1>Registrar lote</h1>
+<p class="descripcion">Captura el análisis de laboratorio. Tarda unos 2 minutos.</p>
+
+<ol class="pasos" aria-label="Progreso" data-pasos>
+  {% for titulo, _, _ in pasos %}
+  <li data-estado="{{ 'actual' if loop.first else 'pendiente' }}"><span class="barra-paso"></span><span class="txt-paso">{{ titulo }}</span></li>
+  {% endfor %}
+</ol>
+
+<div class="aviso info" data-aviso-previo hidden>{{ icono('info') }}<span data-aviso-previo-txt></span></div>
+<div class="aviso info" data-aviso-borrador hidden>
+  {{ icono('history') }}
+  <div><p>Recuperamos lo que llevabas capturado.</p>
+    <div class="acciones-aviso"><button type="button" class="btn" data-descartar>{{ icono('x') }}Descartar borrador</button></div>
+  </div>
+</div>
+<p class="aviso error" data-error-general role="alert" hidden></p>
+
+<form id="form-lote" novalidate data-previos='{{ previos|tojson }}' data-usuario="{{ usuario.id }}"
+      data-api="{{ url_for('api_crear_lote') }}" data-volver="{{ url_for('campo_inicio') }}">
+  {% for titulo, ayuda, campos in pasos %}
+  {% set i = loop.index0 %}
+  <fieldset class="paso" data-paso="{{ i }}" {% if not loop.first %}hidden{% endif %} aria-labelledby="paso-{{ i }}-t">
+    <legend class="sr">Paso {{ loop.index }} de {{ pasos|length }}: {{ titulo }}</legend>
+    <h2 class="paso-titulo" id="paso-{{ i }}-t" tabindex="-1">{{ titulo }}</h2>
+    <p class="descripcion">{{ ayuda }}</p>
+    <div class="espacio-arriba"></div>
+    {% if i == 0 %}
+      {% if vinedos|length > 1 %}
+      <div class="campo">
+        <label for="vinedo_id">Viñedo</label>
+        <select class="control" id="vinedo_id" name="vinedo_id">
+          {% for v in vinedos %}<option value="{{ v.id }}" {% if v.id == actual.id %}selected{% endif %}>{{ v.nombre }}</option>{% endfor %}
+        </select>
+      </div>
+      {% else %}
+      <input type="hidden" id="vinedo_id" name="vinedo_id" value="{{ actual.id }}">
+      {% endif %}
+      <div class="campo">
+        <label for="nombre">Nombre del lote</label>
+        <input class="control" id="nombre" name="nombre" type="text" required maxlength="80" value="{{ sugerido }}"
+               autocomplete="off" aria-describedby="nombre-ayuda nombre-error">
+        <p class="ayuda" id="nombre-ayuda">Lo verás en tu lista de lotes. Puedes dejar el que sugerimos.</p>
+        <p class="error-campo" id="nombre-error" hidden></p>
+      </div>
+      <div class="campo">
+        <label for="notas">Notas <span class="opcional">(opcional)</span></label>
+        <textarea class="control" id="notas" name="notas" maxlength="300" aria-describedby="notas-ayuda"></textarea>
+        <p class="ayuda" id="notas-ayuda">Por ejemplo, tanque, parcela o fecha de cosecha.</p>
+      </div>
+    {% else %}
+      <div class="rejilla-campos">
+      {% for f in campos %}
+        {% set nombre, unidad, dec = VARIABLES[f] %}
+        <div class="campo">
+          <label for="{{ f }}">{{ nombre }}{% if unidad %} <span class="unidad">({{ unidad }})</span>{% endif %}</label>
+          <input class="control" id="{{ f }}" name="{{ f }}" type="text" inputmode="decimal" required autocomplete="off"
+                 data-ejemplo="{{ ejemplos[f] }}" data-medicion data-etiqueta="{{ nombre }}"
+                 aria-describedby="{{ f }}-ayuda {{ f }}-error">
+          <p class="ayuda" id="{{ f }}-ayuda">Ejemplo: {{ ejemplos[f] }}</p>
+          <p class="error-campo" id="{{ f }}-error" hidden></p>
+        </div>
+      {% endfor %}
+      </div>
+    {% endif %}
+  </fieldset>
+  {% endfor %}
+
+  <div class="acciones-fijas">
+    <a class="btn" href="{{ url_for('campo_inicio', v=actual.id) }}" data-cancelar>Cancelar</a>
+    <button type="button" class="btn" data-atras hidden>{{ icono('arrow-left') }}Atrás</button>
+    <button type="submit" class="btn btn-primario" data-siguiente>
+      {{ icono('loader-circle', 'girando') }}<span data-txt>Siguiente: {{ pasos[1][0] }}</span>{{ icono('arrow-right') }}
+    </button>
+  </div>
+</form>
+<span hidden data-limites='{{ limites|tojson }}' data-titulos='{{ pasos|map(attribute=0)|list|tojson }}'></span>
+{% endblock %}
+{% block scripts %}<script src="/static/js/campo.js" defer></script>{% endblock %}

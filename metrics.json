@@ -1,0 +1,168 @@
+{
+  "algoritmo": "Extra Trees",
+  "params": {
+    "min_samples_leaf": "1",
+    "max_features": "sqrt"
+  },
+  "n_arboles": 300,
+  "umbral": 0.2900000000000001,
+  "tasa_base": 0.2099540951920754,
+  "alta_calidad_desde": 7,
+  "registros": 4139,
+  "n_train": 2897,
+  "n_test": 1242,
+  "test": {
+    "accuracy": 0.7946859903381642,
+    "precision": 0.5081967213114754,
+    "recall": 0.7126436781609196,
+    "f1": 0.5933014354066986,
+    "auc": 0.8691264289703602,
+    "baseline_accuracy": 0.7898550724637681,
+    "matriz": {
+      "tn": 801,
+      "fp": 180,
+      "fn": 75,
+      "tp": 186
+    }
+  },
+  "auc_validacion_cruzada": 0.8612969214123778,
+  "lecturas": {
+    "riesgoso": {
+      "n": 756,
+      "pct_alta": 0.05291005291005291
+    },
+    "dudoso": {
+      "n": 120,
+      "pct_alta": 0.2916666666666667
+    },
+    "prometedor": {
+      "n": 366,
+      "pct_alta": 0.5081967213114754
+    }
+  },
+  "importancias": [
+    {
+      "variable": "alcohol",
+      "valor": 0.17780594455527368
+    },
+    {
+      "variable": "density",
+      "valor": 0.10937093578710391
+    },
+    {
+      "variable": "pH",
+      "valor": 0.08341377648308007
+    },
+    {
+      "variable": "free_sulfur_dioxide",
+      "valor": 0.08284304329110652
+    },
+    {
+      "variable": "total_sulfur_dioxide",
+      "valor": 0.08037953545364551
+    },
+    {
+      "variable": "chlorides",
+      "valor": 0.0802875842261446
+    },
+    {
+      "variable": "residual_sugar",
+      "valor": 0.08011269421666113
+    },
+    {
+      "variable": "volatile_acidity",
+      "valor": 0.0792764507826689
+    },
+    {
+      "variable": "sulphates",
+      "valor": 0.07865704160822555
+    },
+    {
+      "variable": "citric_acid",
+      "valor": 0.07458789977136368
+    },
+    {
+      "variable": "fixed_acidity",
+      "valor": 0.07326509382472635
+    }
+  ],
+  "referencia": {
+    "fixed_acidity": {
+      "min": 3.8,
+      "max": 14.2,
+      "mediana": 6.8,
+      "media_alta": 6.701323360184119,
+      "media_resto": 6.879954128440368
+    },
+    "volatile_acidity": {
+      "min": 0.08,
+      "max": 1.1,
+      "mediana": 0.26,
+      "media_alta": 0.268590333716916,
+      "media_resto": 0.28295718654434254
+    },
+    "citric_acid": {
+      "min": 0.0,
+      "max": 1.66,
+      "mediana": 0.32,
+      "media_alta": 0.32823935558112777,
+      "media_resto": 0.33618348623853217
+    },
+    "residual_sugar": {
+      "min": 0.6,
+      "max": 65.8,
+      "mediana": 4.8,
+      "media_alta": 4.755983889528193,
+      "media_resto": 6.299755351681957
+    },
+    "chlorides": {
+      "min": 0.009,
+      "max": 0.346,
+      "mediana": 0.042,
+      "media_alta": 0.03756616800920599,
+      "media_resto": 0.04809724770642203
+    },
+    "free_sulfur_dioxide": {
+      "min": 2.0,
+      "max": 289.0,
+      "mediana": 33.0,
+      "media_alta": 34.192174913693904,
+      "media_resto": 35.229969418960245
+    },
+    "total_sulfur_dioxide": {
+      "min": 9.0,
+      "max": 440.0,
+      "mediana": 133.0,
+      "media_alta": 122.52071346375143,
+      "media_resto": 141.4099388379205
+    },
+    "density": {
+      "min": 0.98711,
+      "max": 1.03898,
+      "mediana": 0.99356,
+      "media_alta": 0.9921248676639817,
+      "media_resto": 0.9942777675840979
+    },
+    "pH": {
+      "min": 2.72,
+      "max": 3.82,
+      "mediana": 3.18,
+      "media_alta": 3.224430379746835,
+      "media_resto": 3.185412844036697
+    },
+    "sulphates": {
+      "min": 0.22,
+      "max": 1.08,
+      "mediana": 0.48,
+      "media_alta": 0.4996317606444189,
+      "media_resto": 0.4878042813455657
+    },
+    "alcohol": {
+      "min": 8.0,
+      "max": 14.2,
+      "mediana": 10.4,
+      "media_alta": 11.545550441116225,
+      "media_resto": 10.31519266054587
+    }
+  }
+}

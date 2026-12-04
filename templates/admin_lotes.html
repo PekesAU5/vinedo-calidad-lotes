@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% import "_ilustraciones.html" as ilus %}
+{# Patrón 1 — Lista: búsqueda, un control de Filtros, tabla enmarcada y paginación #}
+{% block titulo %}Lotes{% endblock %}
+{% set hay_filtros = filtros.q or filtros.vinedo is not none or filtros.calidad %}
+{% block contenido %}
+<div class="cabecera">
+  <div class="cabecera-texto">
+    <h1>Lotes</h1>
+    <p class="descripcion">Todos los lotes registrados, del más nuevo al más antiguo. Abre uno para ver qué afecta su calidad o calificar su cata.</p>
+  </div>
+</div>
+
+{% if eliminado %}<p class="aviso ok" role="status">{{ icono('circle-check') }}<span>Eliminaste el lote. Ya no aparece en el historial.</span></p>{% endif %}
+
+<form method="get" action="{{ url_for('admin_lotes') }}" id="form-filtros">
+  <div class="herramientas">
+    <div class="campo buscador">
+      <label for="q">Buscar</label>
+      <div class="con-icono">
+        {{ icono('search') }}
+        <input class="control" id="q" name="q" type="search" value="{{ filtros.q }}" maxlength="80"
+               aria-describedby="q-ayuda" data-atajo="/">
+      </div>
+      <span class="ayuda sr" id="q-ayuda">Busca por lote, variedad o viñedo. Pulsa / para ir a la búsqueda.</span>
+    </div>
+    <button type="button" class="btn" aria-expanded="{{ 'true' if filtros.vinedo is not none or filtros.calidad else 'false' }}" aria-controls="panel-filtros" data-toggle="panel-filtros">{{ icono('sliders-horizontal') }}Filtros</button>
+    <button type="submit" class="btn btn-primario">Buscar lotes</button>
+  </div>
+  <div class="panel filtros-panel" id="panel-filtros" {% if filtros.vinedo is none and not filtros.calidad %}hidden{% endif %}>
+    <div class="filtros-rejilla">
+      <div class="campo">
+        <label for="f-vinedo">Viñedo</label>
+        <select class="control" id="f-vinedo" name="vinedo">
+          <option value="">Todos los viñedos</option>
+          {% for v in vinedos %}<option value="{{ v.id }}" {% if filtros.vinedo == v.id %}selected{% endif %}>{{ v.nombre }}</option>{% endfor %}
+          {% if hay_sin_vinedo %}<option value="0" {% if filtros.vinedo == 0 %}selected{% endif %}>Sin viñedo</option>{% endif %}
+        </select>
+      </div>
+      <div class="campo">
+        <label for="f-calidad">Calidad</label>
+        <select class="control" id="f-calidad" name="calidad">
+          <option value="">Todas</option>
+          {% for _, clave, etiqueta, _ in NIVELES %}<option value="{{ clave }}" {% if filtros.calidad == clave %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+        </select>
+      </div>
+      <div><button type="submit" class="btn">Aplicar filtros</button></div>
+    </div>
+  </div>
+</form>
+
+{% if hay_filtros %}
+<div class="chips" aria-label="Filtros activos">
+  {% if filtros.q %}<a class="chip" href="{{ url_for('admin_lotes', vinedo=filtros.vinedo, calidad=filtros.calidad) }}">Búsqueda: {{ filtros.q }} {{ icono('x', 'i-sm') }}<span class="sr">Quitar</span></a>{% endif %}
+  {% if filtros.vinedo is not none %}{% set vn = (vinedos|selectattr('id', 'equalto', filtros.vinedo)|first) %}<a class="chip" href="{{ url_for('admin_lotes', q=filtros.q or None, calidad=filtros.calidad) }}">Viñedo: {{ vn.nombre if vn else 'Sin viñedo' }} {{ icono('x', 'i-sm') }}<span class="sr">Quitar</span></a>{% endif %}
+  {% if filtros.calidad %}<a class="chip" href="{{ url_for('admin_lotes', q=filtros.q or None, vinedo=filtros.vinedo) }}">Calidad: {{ filtros.calidad|capitalize }} {{ icono('x', 'i-sm') }}<span class="sr">Quitar</span></a>{% endif %}
+  <a class="btn btn-fantasma" href="{{ url_for('admin_lotes') }}">Quitar todos los filtros</a>
+</div>
+{% endif %}
+
+<div class="marco-tabla">
+  <table>
+    <caption class="sr">Lotes, ordenados del más nuevo al más antiguo</caption>
+    <thead><tr>
+      <th scope="col" aria-sort="descending">Fecha</th><th scope="col">Lote</th><th scope="col" class="ocultar-movil">Viñedo</th>
+      <th scope="col">Calidad</th><th scope="col" class="num ocultar-movil">Cata</th><th scope="col"><span class="sr">Abrir</span></th>
+    </tr></thead>
+    <tbody>
+    {% for l in filas %}
+      <tr class="fila-enlace">
+        <td>{{ l.creado|fecha(false) }}</td>
+        <td class="primaria"><a href="{{ url_for('admin_lote', lote_id=l.id) }}">{{ l.nombre }}</a></td>
+        <td class="ocultar-movil">{{ l.vinedo_nombre or 'Sin viñedo' }}</td>
+        <td><b>{{ l.puntuacion }}</b> · {{ m.nivel_texto(l.nivel) }}</td>
+        <td class="num ocultar-movil">{{ l.cata|num(1) if l.cata is not none else 'Pendiente' }}</td>
+        <td class="chev">{{ icono('chevron-right') }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6">
+        {% if hay_filtros %}
+        <div class="vacio">
+          <h2>Ningún lote coincide con tu búsqueda</h2>
+          <p>Prueba con otras palabras o quita los filtros para ver todos los lotes.</p>
+          <div class="acciones-vacio"><a class="btn btn-primario" href="{{ url_for('admin_lotes') }}">Quitar todos los filtros</a></div>
+        </div>
+        {% else %}
+        <div class="vacio">
+          {{ ilus.botella() }}
+          <h2>Aún no hay lotes</h2>
+          <p>Los encargados registran lotes desde su teléfono. En cuanto llegue el primero, lo verás aquí con su calidad.</p>
+        </div>
+        {% endif %}
+      </td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <nav class="paginacion" aria-label="Paginación">
+    <span>{{ total }} {{ 'lote' if total == 1 else 'lotes' }} · página {{ pagina }} de {{ paginas }}</span>
+    <span class="btns">
+      {% if pagina > 1 %}<a class="btn" href="{{ url_for('admin_lotes', q=filtros.q or None, vinedo=filtros.vinedo, calidad=filtros.calidad, pagina=pagina - 1) }}">{{ icono('chevron-left') }}Anterior</a>
+      {% else %}<span class="btn" aria-disabled="true">{{ icono('chevron-left') }}Anterior</span>{% endif %}
+      {% if pagina < paginas %}<a class="btn" href="{{ url_for('admin_lotes', q=filtros.q or None, vinedo=filtros.vinedo, calidad=filtros.calidad, pagina=pagina + 1) }}">Siguiente{{ icono('chevron-right') }}</a>
+      {% else %}<span class="btn" aria-disabled="true">Siguiente{{ icono('chevron-right') }}</span>{% endif %}
+    </span>
+  </nav>
+</div>
+{% endblock %}

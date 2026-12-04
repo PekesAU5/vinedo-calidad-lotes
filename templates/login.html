@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% import "_ilustraciones.html" as ilus %}
+{# Patrón 3 — Formulario (acceso): tarjeta centrada, sin navegación de la app #}
+{% block titulo %}Iniciar sesión{% endblock %}
+{% block chrome %}{% endblock %}
+{% block clase_body %}modo-campo{% endblock %}
+{% block clase_main %}acceso{% endblock %}
+{% block contenido %}
+<div class="acceso-caja">
+  <div class="acceso-ilus">
+    {{ ilus.hoja("tenue") }}{{ ilus.uvas() }}{{ ilus.copa("tenue") }}
+  </div>
+  <div class="panel">
+    <h1>Inicia sesión</h1>
+    <p class="descripcion">Consulta la calidad de tus lotes y registra nuevas mediciones.</p>
+
+    {% if salio %}<p class="aviso ok" role="status">{{ icono('circle-check') }}<span>Cerraste sesión. Hasta pronto.</span></p>{% endif %}
+    {% if expiro %}<p class="aviso info" role="status">{{ icono('info') }}<span>Tu sesión terminó por inactividad. Inicia sesión de nuevo.</span></p>{% endif %}
+    <p class="aviso error" id="login-error" role="alert" hidden></p>
+
+    <form id="form-login" novalidate data-precsrf="{{ precsrf }}">
+      <div class="campo">
+        <label for="correo">Correo</label>
+        <input class="control" id="correo" name="correo" type="email" autocomplete="username" inputmode="email"
+               autocapitalize="none" spellcheck="false" required maxlength="254"
+               aria-describedby="correo-error">
+        <p class="error-campo" id="correo-error" hidden></p>
+      </div>
+      <div class="campo">
+        <label for="clave">Contraseña</label>
+        <div class="con-boton">
+          <input class="control" id="clave" name="clave" type="password" autocomplete="current-password"
+                 required maxlength="256" aria-describedby="clave-error">
+          <button type="button" class="btn btn-icono" id="ver-clave" aria-label="Mostrar contraseña" aria-pressed="false">
+            <span data-icono-ver>{{ icono('eye') }}</span><span data-icono-ocultar hidden>{{ icono('eye-off') }}</span>
+            <span class="tip" aria-hidden="true">Mostrar contraseña</span>
+          </button>
+        </div>
+        <p class="error-campo" id="clave-error" hidden></p>
+      </div>
+      <button type="submit" class="btn btn-primario btn-grande" id="btn-entrar">
+        {{ icono('loader-circle', 'girando') }}{{ icono('log-in') }}<span data-txt>Iniciar sesión</span>
+      </button>
+    </form>
+  </div>
+  <p class="acceso-pie">¿No tienes acceso o olvidaste tu contraseña? Pídelo a quien administra el sistema.</p>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/login.js" defer></script>{% endblock %}

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+{% if csrf_token %}<meta name="csrf-token" content="{{ csrf_token }}">{% endif %}
+<title>{% block titulo %}{% endblock %} · Calidad de lotes</title>
+<link rel="preload" href="/static/fonts/inter-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="{% block clase_body %}{% endblock %}">
+{% include "_icons.svg" %}
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+{% block chrome %}
+{% if usuario %}
+<header class="barra">
+  {% set es_admin = usuario.rol == 'admin' %}
+  <div class="barra-in{{ ' con-menu' if es_admin }}" {% if es_admin %}data-menu{% endif %}>
+    <a class="marca" href="{{ url_for('admin_inicio') if es_admin else url_for('campo_inicio') }}">{{ icono('grape') }}Calidad de lotes</a>
+    {% if es_admin %}
+    <button type="button" class="btn menu-btn" aria-expanded="false" aria-controls="nav-principal" data-menu-btn>{{ icono('list') }}Menú</button>
+    <nav class="nav" id="nav-principal" aria-label="Principal">
+      <a href="{{ url_for('admin_inicio') }}" {% if seccion == 'inicio' %}aria-current="page"{% endif %}>{{ icono('layout-dashboard') }}Resumen</a>
+      <a href="{{ url_for('admin_lotes') }}" {% if seccion == 'lotes' %}aria-current="page"{% endif %}>{{ icono('clipboard-list') }}Lotes</a>
+      <a href="{{ url_for('admin_modelo') }}" {% if seccion == 'modelo' %}aria-current="page"{% endif %}>{{ icono('chart-column') }}Modelo</a>
+    </nav>
+    {% endif %}
+    <div class="cuenta">
+      <span class="cuenta-nombre{{ '' if es_admin else ' ocultar-movil' }}">{{ usuario.nombre }} · {{ 'Administración' if es_admin else 'Encargado de viñedo' }}</span>
+      <form class="form-salir" method="post" action="{{ url_for('salir') }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <button type="submit" class="btn">{{ icono('log-out') }}Cerrar sesión</button>
+      </form>
+    </div>
+  </div>
+</header>
+{% endif %}
+{% endblock %}
+<main id="contenido" tabindex="-1" class="{% block clase_main %}pagina{% endblock %}">
+{% block contenido %}{% endblock %}
+</main>
+<script src="/static/js/app.js" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{# Patrón 2 — Detalle de un lote (lo usan ambos roles; las acciones de administrador solo se pintan para admin
+   y además el servidor las rechaza para cualquier otro rol) #}
+{% block titulo %}{{ lote.nombre }}{% endblock %}
+{% block clase_body %}{{ 'modo-campo' if rol == 'encargado' }}{% endblock %}
+{% block contenido %}
+<div class="cabecera">
+  <div class="cabecera-texto">
+    <nav class="migas" aria-label="Ruta">
+      {% if rol == 'admin' %}<a href="{{ url_for('admin_lotes') }}">Lotes</a>
+      {% else %}<a href="{{ url_for('campo_inicio', v=lote.vinedo_id) }}">{{ lote.vinedo_nombre }}</a>{% endif %}
+      {{ icono('chevron-right', 'i-sm') }}<span aria-current="page">{{ lote.nombre }}</span>
+    </nav>
+    <h1>{{ lote.nombre }}</h1>
+    <div class="meta">
+      <span>{{ icono('grape', 'i-sm') }}{% if rol == 'admin' and lote.vinedo_id %}<a href="{{ url_for('admin_vinedo', vinedo_id=lote.vinedo_id) }}">{{ lote.vinedo_nombre }}</a>{% else %}{{ lote.vinedo_nombre or 'Sin viñedo' }}{% endif %}</span>
+      <span>{{ icono('history', 'i-sm') }}{{ lote.creado|fecha }}</span>
+      {% if lote.autor %}<span>{{ icono('user', 'i-sm') }}Registró {{ lote.autor }}</span>{% endif %}
+    </div>
+  </div>
+  {% if rol == 'encargado' %}
+  <div class="cabecera-acciones">
+    <a class="btn btn-primario btn-grande" href="{{ url_for('campo_nuevo', v=lote.vinedo_id) }}">{{ icono('plus') }}Registrar otro lote</a>
+  </div>
+  {% endif %}
+</div>
+
+{% if nuevo %}<p class="aviso ok" role="status" tabindex="-1" data-enfocar>{{ icono('circle-check') }}<span>Guardamos el lote. Esta es su calidad estimada.</span></p><div class="espacio"></div>{% endif %}
+
+<div class="hero">
+  <section class="panel hero-medidor" aria-labelledby="t-med">
+    <h2 id="t-med" class="sr">Calidad estimada</h2>
+    {{ m.medidor_calidad(lote.puntuacion, lote.nivel, titulo="Calidad estimada") }}
+    <p class="pie">Probabilidad de que la cata dé {{ corte }} o más: {{ lote.probabilidad|pct }}.</p>
+  </section>
+  <section class="panel" aria-labelledby="t-fac">
+    <h2 id="t-fac" class="panel-titulo">¿Qué está afectando la calidad?</h2>
+    {{ m.factores_lista(factores) }}
+  </section>
+</div>
+
+<section class="seccion" aria-labelledby="t-perfil">
+  <h2 id="t-perfil">Perfil químico</h2>
+  <p class="descripcion">Con K-means agrupamos los vinos de la base en {{ N_PERFILES }} perfiles según sus 11 mediciones. Este lote cae en el perfil más parecido.</p>
+  <div class="panel perfil">
+    <p class="perfil-nombre">{{ icono('flask-conical') }}<span>Perfil {{ perfil.numero }} de {{ N_PERFILES }}: {{ perfil.rasgos }}</span></p>
+    <p>En la base, {{ perfil.pct_alta|pct }} de los vinos de este perfil tuvieron cata de {{ corte }} o más. Su cata promedio fue {{ perfil.calidad_media|num(1) }}.</p>
+  </div>
+</section>
+
+{% if rol == 'admin' %}
+<section class="seccion" aria-labelledby="t-cata">
+  <h2 id="t-cata">Calificación de cata</h2>
+  <p class="descripcion">Anota la calificación de los catadores (0 a 10). Con {{ MIN_LOTES }} lotes calificados o más puedes reentrenar el modelo para que aprenda de tus viñedos.</p>
+  <div class="panel">
+    <div class="campo">
+      <span class="etiqueta" id="cata-etq">Cata (0 a 10)</span>
+      <div class="edicion-linea" data-cata data-url="{{ url_for('api_cata', lote_id=lote.id) }}">
+        <button type="button" class="mostrar" aria-describedby="cata-etq cata-ayuda" data-mostrar>
+          <span data-valor>{{ lote.cata|num(1) if lote.cata is not none else 'Sin calificar' }}</span>{{ icono('pencil', 'i-sm') }}
+        </button>
+        <input class="control" type="text" inputmode="decimal" aria-labelledby="cata-etq" aria-describedby="cata-ayuda cata-error"
+               value="{{ lote.cata if lote.cata is not none else '' }}" maxlength="4" hidden data-input>
+      </div>
+      <p class="ayuda" id="cata-ayuda">Haz clic para editar. Enter guarda y Escape cancela. Deja vacío para quitar la calificación.</p>
+      <p class="error-campo" id="cata-error" role="alert" hidden></p>
+      <p class="ayuda" role="status" data-estado></p>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="seccion" aria-labelledby="t-med2">
+  <h2 id="t-med2">Mediciones de laboratorio</h2>
+  <p class="descripcion">Valores capturados para este lote.{% if lote.notas %} Nota: {{ lote.notas }}{% endif %}</p>
+  <div class="panel">
+    <dl class="mediciones">
+      {% for f, (nombre, unidad, dec) in VARIABLES.items() %}
+      <div><dt>{{ nombre }}</dt><dd>{{ lote.datos[f]|num(dec) }} <span class="unidad">{{ unidad }}</span></dd></div>
+      {% endfor %}
+    </dl>
+  </div>
+</section>
+
+{% if rol == 'admin' %}
+<section class="seccion" aria-labelledby="t-zona">
+  <h2 id="t-zona">Eliminar lote</h2>
+  <p class="descripcion">Borra el lote y su calificación del historial. No se puede deshacer.</p>
+  <button type="button" class="btn btn-texto-peligro" data-abrir="dlg-borrar">{{ icono('trash-2') }}Eliminar lote</button>
+  {{ m.dialogo_borrar("dlg-borrar", "¿Eliminar el lote «" ~ lote.nombre ~ "»?",
+      "Se borran sus 11 mediciones" ~ (" y su calificación de cata" if lote.cata is not none else "") ~ ". Esta acción no se puede deshacer.",
+      "Eliminar lote") }}
+  <span hidden data-borrar-url="{{ url_for('api_borrar', lote_id=lote.id) }}" data-volver="{{ url_for('admin_lotes', eliminado=1) }}"></span>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if rol == 'admin' %}<script src="/static/js/admin.js" defer></script>{% endif %}{% endblock %}

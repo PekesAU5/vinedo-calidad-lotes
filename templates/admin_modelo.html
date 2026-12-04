@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{# Patrón 2 — Detalle del modelo: estado + metadatos, acción principal Reentrenar, secciones #}
+{% block titulo %}Modelo{% endblock %}
+{% set t = m.test %}{% set c = t.matriz %}
+{% block contenido %}
+<div class="cabecera">
+  <div class="cabecera-texto">
+    <h1>Qué tan confiable es la puntuación</h1>
+    <div class="meta">
+      <span>{{ icono('chart-column', 'i-sm') }}Versión {{ versiones[0].version if versiones else 1 }}</span>
+      <span>{{ icono('flask-conical', 'i-sm') }}{{ m.algoritmo }} de {{ m.n_arboles }} árboles</span>
+      <span>{{ icono('wine', 'i-sm') }}Aprendió de {{ '{:,}'.format(m.registros) }} vinos blancos</span>
+    </div>
+  </div>
+</div>
+
+<section class="kpis" aria-label="Resultados con vinos que el modelo no vio">
+  <div class="panel kpi"><p class="kpi-titulo">Detecta vinos de calidad alta</p><p class="kpi-valor">{{ t.recall|pct }}</p><p class="kpi-sec">{{ (t.recall * 100)|round|int }} de cada 100</p></div>
+  <div class="panel kpi"><p class="kpi-titulo">Acierta cuando dice Buena o más</p><p class="kpi-valor">{{ t.precision|pct }}</p><p class="kpi-sec">{{ (t.precision * 100)|round|int }} de cada 100 lo son</p></div>
+  <div class="panel kpi"><p class="kpi-titulo">Distingue buenos de no tan buenos</p><p class="kpi-valor">{{ '%.2f'|format(t.auc) }}</p><p class="kpi-sec">AUC: 1.00 es perfecto, 0.50 es azar</p></div>
+  <div class="panel kpi"><p class="kpi-titulo">Vinos de prueba</p><p class="kpi-valor">{{ '{:,}'.format(m.n_test) }}</p><p class="kpi-sec">que no usó para aprender</p></div>
+</section>
+
+<section class="seccion" aria-labelledby="t-escala">
+  <h2 id="t-escala">Cómo se calcula la puntuación</h2>
+  <p class="descripcion">El modelo estima la probabilidad de que la cata del lote dé {{ m.alta_calidad_desde }} o más. Esa probabilidad se convierte en una puntuación de 0 a 100 con cortes fijos:</p>
+  <div class="marco-tabla">
+    <table>
+      <thead><tr><th scope="col">Nivel</th><th scope="col">Puntos</th><th scope="col">Probabilidad de calidad alta</th><th scope="col" class="num">De los vinos de prueba con este nivel, fueron de calidad alta</th></tr></thead>
+      <tbody>
+        <tr><td><span class="nivel-texto excelente">{{ icono('star', 'i-sm') }}Excelente</span></td><td>80 a 100</td><td>50 % o más</td><td class="num" rowspan="2">{{ m.lecturas.prometedor.pct_alta|pct }} de {{ m.lecturas.prometedor.n }}</td></tr>
+        <tr><td><span class="nivel-texto buena">{{ icono('circle-check', 'i-sm') }}Buena</span></td><td>60 a 79</td><td>{{ m.umbral|pct }} a 50 %</td></tr>
+        <tr><td><span class="nivel-texto regular">{{ icono('circle-minus', 'i-sm') }}Regular</span></td><td>40 a 59</td><td>{{ m.tasa_base|pct }} a {{ m.umbral|pct }}</td><td class="num">{{ m.lecturas.dudoso.pct_alta|pct }} de {{ m.lecturas.dudoso.n }}</td></tr>
+        <tr><td><span class="nivel-texto baja">{{ icono('triangle-alert', 'i-sm') }}Baja</span></td><td>0 a 39</td><td>menos de {{ m.tasa_base|pct }}</td><td class="num">{{ m.lecturas.riesgoso.pct_alta|pct }} de {{ m.lecturas.riesgoso.n }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="nota espacio-arriba">{{ m.tasa_base|pct }} es la proporción de vinos de calidad alta en la base. {{ m.umbral|pct }} es el umbral que mejor equilibra detectar lotes buenos y no dar falsas alarmas.</p>
+</section>
+
+<section class="seccion" aria-labelledby="t-mejorar">
+  <h2 id="t-mejorar">Ajustar el modelo a tus viñedos</h2>
+  <p class="descripcion">Califica la cata de tus lotes. Con {{ minimo }} o más, el modelo vuelve a aprender: usa la base original más tus lotes, que pesan {{ peso }} veces más.</p>
+  <div class="panel">
+    <div class="kpis kpis-2">
+      <div><p class="kpi-titulo">Lotes con cata</p><p class="kpi-valor">{{ calificados }}</p></div>
+      <div><p class="kpi-titulo">Con cata que el modelo aún no usa</p><p class="kpi-valor">{{ nuevos }}</p></div>
+    </div>
+    <div class="acciones-panel">
+      <button type="button" class="btn btn-primario" id="btn-reentrenar" data-minimo="{{ minimo }}" data-calificados="{{ calificados }}">
+        {{ icono('loader-circle', 'girando') }}{{ icono('refresh-cw') }}<span data-txt>Reentrenar modelo</span>
+      </button>
+      <a class="btn" href="{{ url_for('admin_lotes') }}">{{ icono('clipboard-list') }}Calificar lotes</a>
+    </div>
+    <div id="reentrenar-msg" role="status" aria-live="polite"></div>
+  </div>
+</section>
+
+<section class="seccion" aria-labelledby="t-matriz">
+  <h2 id="t-matriz">Aciertos y errores en la prueba</h2>
+  <p class="descripcion">Con {{ m.n_test }} vinos que no vio. Un error en la primera fila es un lote que se veía bien y rinde menos; uno en la segunda es un lote bueno que se pasó por alto.</p>
+  <div class="marco-tabla">
+    <table>
+      <thead><tr><th scope="col">Cata real</th><th scope="col" class="num">Dijo menos de Buena</th><th scope="col" class="num">Dijo Buena o más</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Menos de {{ m.alta_calidad_desde }}</th><td class="num">{{ c.tn }} aciertos</td><td class="num">{{ c.fp }} errores</td></tr>
+        <tr><th scope="row">{{ m.alta_calidad_desde }} o más</th><td class="num">{{ c.fn }} errores</td><td class="num">{{ c.tp }} aciertos</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="seccion" aria-labelledby="t-perfiles">
+  <h2 id="t-perfiles">Perfiles químicos (K-means)</h2>
+  <p class="descripcion">K-means agrupa los {{ '{:,}'.format(m.registros) }} vinos de la base en {{ perfiles.k }} perfiles según sus 11 mediciones estandarizadas. Cada lote muestra a cuál se parece más. Los perfiles no cambian la puntuación: sirven para comparar un lote con vinos de composición parecida.</p>
+  <div class="marco-tabla">
+    <table>
+      <thead><tr><th scope="col">Perfil</th><th scope="col">Lo que lo distingue</th><th scope="col" class="num">Vinos</th><th scope="col" class="num">Cata de {{ m.alta_calidad_desde }} o más</th><th scope="col" class="num">Cata promedio</th></tr></thead>
+      <tbody>
+        {% for p in perfiles.lista() %}
+        <tr><th scope="row">Perfil {{ p.numero }}</th><td>{{ p.rasgos }}</td><td class="num">{{ '{:,}'.format(p.n) }}</td><td class="num">{{ p.pct_alta|pct }}</td><td class="num">{{ p.calidad_media|num(1) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if perfiles.silueta is not none %}<p class="nota espacio-arriba">Probamos de 3 a 6 perfiles y nos quedamos con {{ perfiles.k }} porque es el número que mejor separa los grupos (coeficiente de silueta {{ '%.2f'|format(perfiles.silueta) }}).</p>{% endif %}
+</section>
+
+<section class="seccion" aria-labelledby="t-limites">
+  <h2 id="t-limites">Límites que conviene conocer</h2>
+  <ul class="lista-limites">
+    <li>La base es de vino blanco de otra región. Variedad, clima, suelo y criterio de cata pueden ser distintos en tus viñedos.</li>
+    <li>El modelo solo ve la química: no conoce la cepa, la añada ni el proceso. Sirve para priorizar lotes, no para reemplazar la cata.</li>
+    <li>«¿Qué está afectando la calidad?» compara cada medición con el rango del 50 % central de los vinos de calidad alta y calcula cuántos puntos subiría el lote si solo esa medición estuviera en su punto medio.</li>
+  </ul>
+</section>
+
+<section class="seccion" aria-labelledby="t-versiones">
+  <h2 id="t-versiones">Versiones</h2>
+  <p class="descripcion">Todas se miden con los mismos vinos de prueba. El modelo anterior se guarda en model_anterior.joblib y el original en model_original.joblib.</p>
+  <div class="marco-tabla">
+    <table>
+      <thead><tr><th scope="col">Versión</th><th scope="col">Fecha</th><th scope="col" class="num">Lotes propios</th><th scope="col" class="num">Detecta</th><th scope="col" class="num ocultar-movil">Acierta</th><th scope="col" class="ocultar-movil">Nota</th></tr></thead>
+      <tbody>
+      {% for h in versiones %}
+        <tr><td>{{ h.version }}</td><td>{{ h.creado|fecha(false) }}</td><td class="num">{{ h.lotes_propios }}</td><td class="num">{{ h.recall|pct }}</td><td class="num ocultar-movil">{{ h.precision|pct }}</td><td class="ocultar-movil">{{ h.nota }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/admin.js" defer></script>{% endblock %}

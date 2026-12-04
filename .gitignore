@@ -1,0 +1,23 @@
+# Secretos y datos locales
+.env
+seed.json
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Modelos generados al reentrenar
+model_anterior.joblib
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+perfiles.joblib
+
+# Copia de respaldo que app.py crea sola al arrancar
+model_original.joblib
+
+# Editor y entorno local
+.vscode/
+.claude/

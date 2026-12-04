@@ -1,0 +1,17 @@
+{
+  "_nota": "Usuarios de PRUEBA para desarrollo local. Copia este archivo a seed.json para cambiar datos o contraseñas (seed.json está en .gitignore). No uses estas contraseñas en producción.",
+  "vinedos": [
+    {"nombre": "Viñedo El Mirador", "ubicacion": "Valle de Guadalupe, B.C.", "variedad": "Sauvignon blanc"},
+    {"nombre": "Viñedo Los Encinos", "ubicacion": "Parras, Coahuila", "variedad": "Chenin blanc"},
+    {"nombre": "Viñedo Santa Rosa", "ubicacion": "Ezequiel Montes, Qro.", "variedad": "Chardonnay"}
+  ],
+  "usuarios": [
+    {"correo": "admin@vinedo.test", "nombre": "Ana Administradora", "rol": "admin",
+     "clave": "Admin-Prueba-2026"},
+    {"correo": "encargado1@vinedo.test", "nombre": "Luis Encargado", "rol": "encargado",
+     "clave": "Campo-Prueba-2026", "vinedos": ["Viñedo El Mirador"]},
+    {"correo": "encargado2@vinedo.test", "nombre": "Marta Encargada", "rol": "encargado",
+     "clave": "Campo-Prueba-2026", "vinedos": ["Viñedo Los Encinos", "Viñedo Santa Rosa"]}
+  ],
+  "lotes_demo_por_vinedo": 8
+}

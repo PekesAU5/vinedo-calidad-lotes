@@ -1,0 +1,90 @@
+{# ---------- Etiqueta de nivel: tinte + icono + texto (nunca solo color) ---------- #}
+{% macro nivel(n, grande=false) %}
+<span class="nivel {{ n.clave }}{{ ' grande' if grande }}">{{ icono(n.icono) }}{{ n.etiqueta }}</span>
+{%- endmacro %}
+
+{% macro nivel_texto(n, puntos=None) %}
+<span class="nivel-texto {{ n.clave }}">{{ icono(n.icono, 'i-sm') }}{{ n.etiqueta }}{% if puntos is not none %}<span class="sr">, {{ puntos }} de 100</span>{% endif %}</span>
+{%- endmacro %}
+
+{# ---------- Medidor de calidad 0-100 ---------- #}
+{% macro medidor_calidad(puntos, n=None, chico=false, titulo="Calidad") %}
+{% set g = medidor(puntos) %}
+<figure class="medidor{{ ' chico' if chico }}" role="group" aria-label="{{ titulo }}: {% if puntos is none %}sin datos{% else %}{{ puntos }} de 100, {{ n.etiqueta }}{% endif %}">
+  <svg viewBox="-8 0 256 150" aria-hidden="true" focusable="false">
+    <g class="{{ 'vacio' if puntos is none }}">
+      {% for clave, d in g.tramos %}<path class="tramo {{ clave }}" d="{{ d }}"/>{% endfor %}
+    </g>
+    {% for m in g.marcas %}<text class="marca-num" x="{{ '%.1f'|format(m.x) }}" y="{{ '%.1f'|format(m.y) }}">{{ m.v }}</text>{% endfor %}
+    {% if g.aguja %}
+      <circle class="aguja-ext" cx="{{ '%.2f'|format(g.aguja[0]) }}" cy="{{ '%.2f'|format(g.aguja[1]) }}" r="11"/>
+      <circle class="aguja-int" cx="{{ '%.2f'|format(g.aguja[0]) }}" cy="{{ '%.2f'|format(g.aguja[1]) }}" r="4"/>
+      <text class="valor" x="120" y="112">{{ puntos }}</text>
+      <text class="de" x="120" y="136">de 100</text>
+    {% else %}
+      <text class="valor" x="120" y="112">—</text>
+      <text class="de" x="120" y="136">sin lotes</text>
+    {% endif %}
+  </svg>
+  {% if n %}<figcaption class="medidor-etiqueta">{{ nivel(n, grande=not chico) }}</figcaption>{% endif %}
+</figure>
+{%- endmacro %}
+
+{# ---------- Barra horizontal de puntuación ---------- #}
+{% macro barra(puntos, n) %}
+<span class="barra-calidad">
+  <svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <rect class="fondo" x="0" y="0" width="100" height="12" rx="2"/>
+    <rect class="lleno {{ n.clave }}" x="0" y="0" width="{{ [puntos, 1]|max }}" height="12" rx="2"/>
+  </svg>
+  <span class="pts">{{ puntos }}</span>
+</span>
+{%- endmacro %}
+
+{# ---------- ¿Qué está afectando la calidad? ---------- #}
+{% macro factores_lista(factores, agregado=false) %}
+{% if factores %}
+<ol class="factores">
+  {% for f in factores %}
+  <li class="factor">
+    <span class="factor-nombre">{{ icono('flask-conical', 'i-sm') }}{{ f.nombre }}</span>
+    <span class="factor-impacto">+{{ f.impacto }} pts<small>si se corrige</small></span>
+    <span class="factor-datos">
+      <span>{{ 'Promedio' if agregado else 'Actual' }}: <b>{{ f.valor|num(f.decimales) }} {{ f.unidad }}</b> ({{ 'demasiado bajo' if f.direccion == 'bajo' else 'demasiado alto' }})</span>
+      <span>Ideal: <b>{{ f.min_ideal|num(f.decimales) }} a {{ f.max_ideal|num(f.decimales) }} {{ f.unidad }}</b></span>
+      {% if agregado %}<span>En {{ f.vinedos|length }} {{ 'viñedo' if f.vinedos|length == 1 else 'viñedos' }}: {{ f.vinedos|join(', ') }}</span>{% endif %}
+    </span>
+    {% set lo = [f.valor, f.min_ideal]|min %}{% set hi = [f.valor, f.max_ideal]|max %}{% set span = (hi - lo) or 1 %}
+    {% set a = lo - span * 0.15 %}{% set w = span * 1.3 %}
+    <span class="rango" aria-hidden="true">
+      <svg viewBox="0 0 100 8" preserveAspectRatio="none">
+        <rect class="ideal" x="{{ '%.2f'|format((f.min_ideal - a) / w * 100) }}" y="0" width="{{ '%.2f'|format((f.max_ideal - f.min_ideal) / w * 100) }}" height="8" rx="4"/>
+        <rect class="actual" x="{{ '%.2f'|format((f.valor - a) / w * 100 - 0.75) }}" y="-3" width="1.5" height="14"/>
+      </svg>
+    </span>
+    <span class="factor-reco">{{ icono('arrow-right', 'i-sm') }}<span>{{ f.recomendacion }}</span></span>
+  </li>
+  {% endfor %}
+</ol>
+{% else %}
+<div class="vacio-factores">
+  {{ icono('circle-check') }}
+  <p>Ninguna medición fuera de rango está bajando la puntuación. Mantén el mismo manejo en el próximo lote.</p>
+</div>
+{% endif %}
+{%- endmacro %}
+
+{# ---------- Diálogo de confirmación destructiva ---------- #}
+{% macro dialogo_borrar(id, titulo, cuerpo, verbo) %}
+<dialog class="dialogo" id="{{ id }}" aria-labelledby="{{ id }}-t" aria-describedby="{{ id }}-d">
+  <div class="dialogo-cuerpo">
+    <h2 id="{{ id }}-t">{{ titulo }}</h2>
+    <p id="{{ id }}-d">{{ cuerpo }}</p>
+    <p class="aviso error" data-error hidden role="alert"></p>
+  </div>
+  <div class="dialogo-acciones">
+    <button type="button" class="btn" data-cancelar autofocus>Cancelar</button>
+    <button type="button" class="btn btn-peligro" data-confirmar>{{ icono('loader-circle', 'girando') }}{{ icono('trash-2') }}{{ verbo }}</button>
+  </div>
+</dialog>
+{%- endmacro %}

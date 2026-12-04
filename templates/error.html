@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import "_ilustraciones.html" as ilus %}
+{% block titulo %}{{ {403: 'Sin acceso', 404: 'No encontrado'}.get(codigo, 'Algo falló') }}{% endblock %}
+{% block contenido %}
+<div class="error-pagina">
+  {{ ilus.copa() if codigo == 404 else ilus.barrica() }}
+  {% if codigo == 403 %}
+    <h1>Esta página es para otra cuenta</h1>
+    <p class="descripcion">Tu cuenta no tiene acceso a esta sección. Vuelve a tu inicio para seguir trabajando.</p>
+  {% elif codigo == 404 %}
+    <h1>No encontramos esta página</h1>
+    <p class="descripcion">Puede que el enlace esté incompleto o que el lote ya no exista. Vuelve al inicio para buscarlo.</p>
+  {% else %}
+    <h1>Algo falló de nuestro lado</h1>
+    <p class="descripcion">No se perdieron tus datos guardados. Recarga la página en un momento; si sigue igual, comparte esta referencia con quien administra el sistema: <b>{{ ref }}</b>.</p>
+  {% endif %}
+  {% if usuario %}
+    <a class="btn btn-primario" href="{{ url_for('admin_inicio') if usuario.rol == 'admin' else url_for('campo_inicio') }}">{{ icono('arrow-left') }}Ir a mi inicio</a>
+  {% else %}
+    <a class="btn btn-primario" href="{{ url_for('login_page') }}">{{ icono('log-in') }}Iniciar sesión</a>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% import "_ilustraciones.html" as ilus %}
+{# Patrón 4 — Dashboard del encargado: calidad de su viñedo de un vistazo y un botón grande para registrar #}
+{% block titulo %}Mi viñedo{% endblock %}
+{% block clase_body %}modo-campo{% endblock %}
+{% block clase_main %}pagina estrecha{% endblock %}
+{% block contenido %}
+{% if not vinedos %}
+<div class="panel vacio">
+  {{ ilus.hoja() }}
+  <h1>Aún no tienes viñedos asignados</h1>
+  <p>Cuando te asignen un viñedo podrás registrar sus lotes y ver su calidad aquí.</p>
+  <p class="nota">Pídelo a quien administra el sistema.</p>
+</div>
+{% else %}
+<div class="cabecera">
+  <div class="cabecera-texto">
+    <h1>{{ actual.nombre }}</h1>
+    <div class="meta">
+      {% if actual.ubicacion %}<span>{{ icono('map-pin', 'i-sm') }}{{ actual.ubicacion }}</span>{% endif %}
+      {% if actual.variedad %}<span>{{ icono('grape', 'i-sm') }}{{ actual.variedad }}</span>{% endif %}
+    </div>
+  </div>
+</div>
+
+{% if vinedos|length > 1 %}
+<nav class="selector-vinedo" aria-label="Tus viñedos">
+  {% for v in vinedos %}
+  <a href="{{ url_for('campo_inicio', v=v.id) }}" {% if v.id == actual.id %}aria-current="page"{% endif %}>{% if v.id == actual.id %}{{ icono('check', 'i-sm') }}{% endif %}{{ v.nombre }}</a>
+  {% endfor %}
+</nav>
+{% endif %}
+
+<a class="btn btn-primario btn-grande btn-ancho" href="{{ url_for('campo_nuevo', v=actual.id) }}">{{ icono('plus') }}Registrar lote</a>
+
+{% if ultimo %}
+<section class="panel hero-medidor espacio-arriba" aria-labelledby="t-med">
+  <h2 id="t-med" class="sr">Calidad del último lote</h2>
+  {{ m.medidor_calidad(ultimo.puntuacion, ultimo.nivel, titulo="Calidad del último lote") }}
+  <p class="pie">Último lote: <a href="{{ url_for('campo_lote', lote_id=ultimo.id) }}">{{ ultimo.nombre }}</a>, {{ ultimo.creado|fecha(false) }}.</p>
+</section>
+
+<section class="seccion" aria-labelledby="t-fac">
+  <h2 id="t-fac">¿Qué está afectando la calidad?</h2>
+  <p class="descripcion">Lo que más sube la puntuación si lo corriges, según el último lote.</p>
+  <div class="panel">{{ m.factores_lista(factores) }}</div>
+</section>
+
+<section class="seccion" aria-labelledby="t-rec">
+  <h2 id="t-rec">Tus lotes recientes</h2>
+  <div class="panel">
+    <ul class="lista-lotes">
+      {% for l in lotes %}
+      <li><a href="{{ url_for('campo_lote', lote_id=l.id) }}">
+        <span class="txt"><b>{{ l.nombre }}</b><span>{{ l.creado|fecha }}</span></span>
+        <span class="pts">{{ l.puntuacion }}</span>{{ m.nivel_texto(l.nivel, l.puntuacion) }}{{ icono('chevron-right') }}
+      </a></li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% else %}
+<div class="panel vacio espacio-arriba">
+  {{ ilus.uvas() }}
+  <h2>Registra el primer lote de {{ actual.nombre }}</h2>
+  <p>Con las 11 mediciones del laboratorio verás su calidad de 0 a 100 y qué hacer para mejorarla.</p>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}
