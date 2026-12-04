@@ -1,11 +1,8 @@
+# Producción. scikit-learn va fijo porque model.joblib se guardó con esta versión.
 flask>=3.1
-scikit-learn>=1.4
+scikit-learn==1.9.1
 pandas>=2.0
 numpy>=1.26
 joblib>=1.3
 argon2-cffi>=25.1
 python-dotenv>=1.0
-
-# Desarrollo
-pytest>=8.0
-pip-audit>=2.7

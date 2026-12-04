@@ -20,7 +20,9 @@ def _int(nombre, defecto):
         return defecto
 
 
-DB_PATH = Path(os.environ.get("VINEDO_DB", BASE / "lotes.db"))
+DB_PATH = Path(os.environ.get("VINEDO_DB", "lotes.db"))
+if not DB_PATH.is_absolute():  # relativo a la carpeta del proyecto, no a donde se lance el servidor
+    DB_PATH = BASE / DB_PATH
 HOST = os.environ.get("VINEDO_HOST", "127.0.0.1")
 PORT = _int("VINEDO_PORT", 5000)
 

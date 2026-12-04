@@ -1,6 +1,7 @@
 # Secretos y datos locales
 .env
 seed.json
+credenciales.txt
 *.db
 *.db-journal
 *.db-wal

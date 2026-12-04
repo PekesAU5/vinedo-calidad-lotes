@@ -10,7 +10,7 @@ Requiere Python 3.10 o superior.
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m pip install -r requirements-dev.txt
 copy .env.example .env
 .venv\Scripts\python seed.py
 .venv\Scripts\python app.py
@@ -72,9 +72,12 @@ acceso por rol y por viñedo, y el cálculo de calidad (escala, niveles, validac
 
 ## Producción
 
-`python app.py` usa el servidor de desarrollo de Flask. Para publicar:
+Guía paso a paso para el plan gratuito de PythonAnywhere: [docs/despliegue-pythonanywhere.md](docs/despliegue-pythonanywhere.md).
+
+`python app.py` usa el servidor de desarrollo de Flask. Para publicar en otro servidor:
 
 - Sirve la app con un servidor WSGI (por ejemplo `waitress-serve --host 127.0.0.1 --port 5000 app:app`)
   detrás de un proxy con HTTPS, y activa `VINEDO_HSTS=1` y `VINEDO_CONFIAR_PROXY=1`.
-- Crea usuarios reales con `seed.json` y contraseñas propias; no uses los de `seed.example.json`.
+- Crea los usuarios con `python seed.py --claves-nuevas` (contraseñas aleatorias en `credenciales.txt`)
+  o con un `seed.json` propio; no uses las contraseñas de `seed.example.json`.
 - Respalda `lotes.db` con regularidad.

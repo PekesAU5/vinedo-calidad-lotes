@@ -3,11 +3,14 @@
 Uso:
     python seed.py                 # lee seed.json si existe; si no, seed.example.json
     python seed.py --sin-lotes     # solo viñedos y usuarios
+    python seed.py --claves-nuevas # para publicar: contraseñas aleatorias guardadas en credenciales.txt
 
 Es idempotente: si un usuario o viñedo ya existe, actualiza sus datos (y la contraseña) sin duplicarlo.
 Los lotes de ejemplo se crean solo en viñedos que aún no tienen lotes.
 """
 import json
+import os
+import secrets
 import sys
 from datetime import datetime, timedelta
 
@@ -31,8 +34,23 @@ def cargar_seed():
     return json.loads(ruta.read_text(encoding="utf-8"))
 
 
-def main(con_lotes=True):
+def claves_nuevas(s):
+    """Reemplaza las contraseñas de prueba por aleatorias y las deja solo en credenciales.txt (no en pantalla)."""
+    lineas = ["Contraseñas generadas por seed.py --claves-nuevas. Guárdalas en un gestor y borra este archivo.", ""]
+    for u in s["usuarios"]:
+        u["clave"] = secrets.token_urlsafe(15)
+        lineas.append(f"{u['rol']:<9}  {u['correo']}  {u['clave']}")
+    ruta = BASE / "credenciales.txt"
+    fd = os.open(ruta, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write("\n".join(lineas) + "\n")
+    print(f"Contraseñas nuevas guardadas en {ruta.name} (solo lectura para tu usuario).")
+
+
+def main(con_lotes=True, nuevas=False):
     s = cargar_seed()
+    if nuevas:
+        claves_nuevas(s)
     metrics = json.loads((BASE / "metrics.json").read_text(encoding="utf-8"))
     con = db.conectar(DB_PATH)
     db.migrar(con, metrics["test"])
@@ -95,4 +113,4 @@ def crear_lotes_demo(con, ids_v, n):
 
 
 if __name__ == "__main__":
-    main(con_lotes="--sin-lotes" not in sys.argv)
+    main(con_lotes="--sin-lotes" not in sys.argv, nuevas="--claves-nuevas" in sys.argv)
