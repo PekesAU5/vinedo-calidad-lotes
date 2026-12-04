@@ -56,9 +56,9 @@ Al entrar, el administrador llega a `/admin` y el encargado a `/campo`.
 
 ## Cómo se calcula la calidad
 
-1. El modelo estima `p`, la probabilidad de que la cata del lote dé 7 o más.
+1. El modelo (Random Forest de 300 árboles, entrenado con `train.py`) estima `p`, la probabilidad de que la cata del lote dé 7 o más.
 2. `p` se convierte en puntos con cortes fijos, interpolando en línea recta entre ellos:
-   `p = 0` → 0, tasa base de la base de vinos (≈ 0.21) → 40, umbral del modelo (≈ 0.29) → 60,
+   `p = 0` → 0, tasa base de la base de vinos (≈ 0.21) → 40, umbral del modelo (≈ 0.30) → 60,
    `p = 0.5` → 80, `p = 1` → 100.
 3. Nivel: Excelente desde 80, Buena desde 60, Regular desde 40 y Baja por debajo de 40.
 4. **¿Qué está afectando la calidad?** Para cada medición fuera del rango ideal (P25 a P75 de los vinos

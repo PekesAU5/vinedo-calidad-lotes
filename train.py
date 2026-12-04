@@ -4,7 +4,7 @@ import json
 import joblib
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import ExtraTreesClassifier, RandomForestClassifier
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,
                              precision_score, recall_score, roc_auc_score)
 from sklearn.model_selection import (StratifiedKFold, cross_val_predict,
@@ -21,16 +21,16 @@ X, y = df[FEATURES], (df["quality"] >= HIGH_QUALITY).astype(int)
 Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.3, random_state=SEED, stratify=y)
 cv = StratifiedKFold(5, shuffle=True, random_state=SEED)
 
-# Busqueda de hiperparametros con validacion cruzada solo sobre train (criterio: AUC)
+# Random Forest. Busqueda de hiperparametros con validacion cruzada solo sobre train (criterio: AUC)
 candidates = []
-for name, cls in (("Random Forest", RandomForestClassifier), ("Extra Trees", ExtraTreesClassifier)):
-    for leaf in (1, 2, 3):
-        for mf in ("sqrt", 0.5):
-            m = cls(n_estimators=400, min_samples_leaf=leaf, max_features=mf,
-                    random_state=SEED, n_jobs=-1)
-            auc = cross_val_score(m, Xtr, ytr, cv=cv, scoring="roc_auc", n_jobs=-1).mean()
-            candidates.append((auc, name, cls, dict(min_samples_leaf=leaf, max_features=mf)))
-auc_cv, algo, cls, params = max(candidates, key=lambda c: c[0])
+for leaf in (1, 2, 3):
+    for mf in ("sqrt", 0.5):
+        m = RandomForestClassifier(n_estimators=400, min_samples_leaf=leaf, max_features=mf,
+                                   random_state=SEED, n_jobs=-1)
+        auc = cross_val_score(m, Xtr, ytr, cv=cv, scoring="roc_auc", n_jobs=-1).mean()
+        candidates.append((auc, dict(min_samples_leaf=leaf, max_features=mf)))
+auc_cv, params = max(candidates, key=lambda c: c[0])
+algo, cls = "Random Forest", RandomForestClassifier
 make = lambda: cls(n_estimators=300, random_state=SEED, n_jobs=-1, **params)
 print("Elegido:", algo, params, "AUC CV %.4f" % auc_cv)
 

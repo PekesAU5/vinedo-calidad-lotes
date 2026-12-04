@@ -1,89 +1,89 @@
 {
-  "algoritmo": "Extra Trees",
+  "algoritmo": "Random Forest",
   "params": {
     "min_samples_leaf": "1",
     "max_features": "sqrt"
   },
   "n_arboles": 300,
-  "umbral": 0.2900000000000001,
+  "umbral": 0.3000000000000001,
   "tasa_base": 0.2099540951920754,
   "alta_calidad_desde": 7,
   "registros": 4139,
   "n_train": 2897,
   "n_test": 1242,
   "test": {
-    "accuracy": 0.7946859903381642,
-    "precision": 0.5081967213114754,
-    "recall": 0.7126436781609196,
-    "f1": 0.5933014354066986,
-    "auc": 0.8691264289703602,
+    "accuracy": 0.7922705314009661,
+    "precision": 0.5041782729805014,
+    "recall": 0.6934865900383141,
+    "f1": 0.5838709677419355,
+    "auc": 0.8574095555008767,
     "baseline_accuracy": 0.7898550724637681,
     "matriz": {
-      "tn": 801,
-      "fp": 180,
-      "fn": 75,
-      "tp": 186
+      "tn": 803,
+      "fp": 178,
+      "fn": 80,
+      "tp": 181
     }
   },
-  "auc_validacion_cruzada": 0.8612969214123778,
+  "auc_validacion_cruzada": 0.8505691921263197,
   "lecturas": {
     "riesgoso": {
-      "n": 756,
-      "pct_alta": 0.05291005291005291
+      "n": 749,
+      "pct_alta": 0.05874499332443257
     },
     "dudoso": {
-      "n": 120,
-      "pct_alta": 0.2916666666666667
+      "n": 134,
+      "pct_alta": 0.26865671641791045
     },
     "prometedor": {
-      "n": 366,
-      "pct_alta": 0.5081967213114754
+      "n": 359,
+      "pct_alta": 0.5041782729805014
     }
   },
   "importancias": [
     {
       "variable": "alcohol",
-      "valor": 0.17780594455527368
+      "valor": 0.16066356505685345
     },
     {
       "variable": "density",
-      "valor": 0.10937093578710391
-    },
-    {
-      "variable": "pH",
-      "valor": 0.08341377648308007
-    },
-    {
-      "variable": "free_sulfur_dioxide",
-      "valor": 0.08284304329110652
-    },
-    {
-      "variable": "total_sulfur_dioxide",
-      "valor": 0.08037953545364551
+      "valor": 0.12350846672025377
     },
     {
       "variable": "chlorides",
-      "valor": 0.0802875842261446
+      "valor": 0.08823511789777254
+    },
+    {
+      "variable": "pH",
+      "valor": 0.0860697572131199
+    },
+    {
+      "variable": "free_sulfur_dioxide",
+      "valor": 0.08509682476281126
     },
     {
       "variable": "residual_sugar",
-      "valor": 0.08011269421666113
+      "valor": 0.08173268328975584
+    },
+    {
+      "variable": "total_sulfur_dioxide",
+      "valor": 0.08160485910684498
     },
     {
       "variable": "volatile_acidity",
-      "valor": 0.0792764507826689
+      "valor": 0.08062312935344261
     },
     {
       "variable": "sulphates",
-      "valor": 0.07865704160822555
+      "valor": 0.07582300512695762
     },
     {
       "variable": "citric_acid",
-      "valor": 0.07458789977136368
+      "valor": 0.06879018160892826
     },
     {
       "variable": "fixed_acidity",
-      "valor": 0.07326509382472635
+      "valor": 0.06785240986325981
     }
   ],
   "referencia": {

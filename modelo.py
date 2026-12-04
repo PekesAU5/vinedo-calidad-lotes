@@ -1,12 +1,12 @@
 """Reentrenamiento con lotes propios calificados en cata."""
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import ExtraTreesClassifier, RandomForestClassifier
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,
                              precision_score, recall_score, roc_auc_score)
 from sklearn.model_selection import train_test_split
 
-CLS = {"Random Forest": RandomForestClassifier, "Extra Trees": ExtraTreesClassifier}
+CLS = {"Random Forest": RandomForestClassifier}
 
 
 def _make(m):

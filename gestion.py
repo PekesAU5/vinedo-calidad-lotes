@@ -4,6 +4,7 @@ Uso:
     python gestion.py usuarios                      # lista las cuentas
     python gestion.py clave CORREO                  # pide una contraseña nueva para esa cuenta
     python gestion.py un-vinedo [--nombre NOMBRE]   # deja un solo viñedo con todos los lotes
+    python gestion.py recalcular                    # tras python train.py: recalifica los lotes guardados
 
 Las contraseñas se escriben con getpass (no se ven en pantalla ni quedan en el historial).
 """
@@ -105,6 +106,34 @@ def cmd_un_vinedo(args):
           f"{'encargado' if len(encargados) == 1 else 'encargados'}. Recarga la app web.")
 
 
+def cmd_recalcular(_args):
+    """Vuelve a calificar los lotes guardados con el model.joblib actual (por ejemplo, tras cambiar de algoritmo)."""
+    import shutil
+
+    import joblib
+    import pandas as pd
+
+    from calidad import Calidad
+    b = joblib.load(BASE / "model.joblib")
+    m = json.loads((BASE / "metrics.json").read_text(encoding="utf-8"))
+    df = pd.read_csv(BASE / "data" / "data_wine_limpio.csv")
+    cal = Calidad(b["model"], b["features"], b["base_rate"], b["threshold"], df, m.get("alta_calidad_desde", 7))
+    con = _conectar()
+    filas = con.execute("SELECT id, datos FROM lotes").fetchall()
+    with con:
+        for r in filas:
+            ev = cal.evaluar(json.loads(r["datos"]))
+            con.execute("UPDATE lotes SET probabilidad=?, lectura=? WHERE id=?",
+                        (ev["probabilidad"], ev["nivel"].etiqueta, r["id"]))
+        t = m["test"]
+        con.execute("""UPDATE modelos SET accuracy=?, precision=?, recall=?, f1=?, auc=?, nota=?
+                       WHERE version=1""",
+                    (t["accuracy"], t["precision"], t["recall"], t["f1"], t["auc"], f"Modelo original ({m['algoritmo']})"))
+    con.close()
+    shutil.copy(BASE / "model.joblib", BASE / "model_original.joblib")
+    print(f"Listo: {len(filas)} lotes recalificados con {m['algoritmo']}. Recarga la app web.")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="Tareas de administración del evaluador de calidad.")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -116,6 +145,8 @@ def main(argv=None):
     u.add_argument("--nombre", default="Viñedo principal")
     u.add_argument("--si", action="store_true", help="No pedir confirmación.")
     u.set_defaults(f=cmd_un_vinedo)
+    sub.add_parser("recalcular", help="Recalifica los lotes guardados con el modelo actual.").set_defaults(
+        f=cmd_recalcular)
     args = p.parse_args(argv)
     args.f(args)
 
